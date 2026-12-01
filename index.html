@@ -1,0 +1,1003 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Minha Agenda</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="icon" href="icone-192.png">
+<meta name="theme-color" content="#1f4fd6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Agenda">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Agenda pessoal: reuniões gravadas e transcritas pelo Gemini, contas do mês e anotações por data.
+   Tudo fica só neste navegador (IndexedDB). A chave do Gemini fica no localStorage. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f5f7,#121417);--card:light-dark(#ffffff,#1b1e23);--ink:light-dark(#15171a,#eceef1);
+--muted:light-dark(#5d636d,#9aa1ab);--line:light-dark(#dfe2e7,#2b3038);--acc:light-dark(#d81e2c,#ff4d57);
+--acc2:light-dark(#1f4fd6,#7c9bff);--ok:light-dark(#17803d,#4cc27a);--gold:light-dark(#c27a00,#f0b13c);
+--soft:light-dark(#fbe9ea,#3a1d20);--soft2:light-dark(#e8eefc,#1c2540);--soft3:light-dark(#e6f4ea,#173222)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(28px,4vw,40px)}h2{font-size:22px}h3{font-size:17px}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 14px;min-height:44px}
+button:hover{border-color:var(--muted)}button:disabled{opacity:.5;cursor:default}
+button.pri{background:var(--acc2);border-color:var(--acc2);color:#fff;font-weight:600}
+button.del{color:var(--acc)}
+button.mini{min-height:34px;padding:4px 10px;font-size:14px}
+input,textarea,select{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;width:100%}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--ok);margin:0;flex:none}
+textarea{min-height:100px;resize:vertical}
+label{display:block}
+.wrap{max-width:1240px;margin:0 auto;padding:20px max(4vw,16px,env(safe-area-inset-left,0px)) 60px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px}
+nav.main{display:flex;gap:6px;margin-bottom:18px;overflow-x:auto}
+nav.main button{border-radius:99px;font-weight:600;padding:8px 18px}
+nav.main button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.stack>*+*{margin-top:14px}
+.muted{color:var(--muted);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.between{justify-content:space-between}
+/* gravador */
+.rec{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.big{width:120px;height:120px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-weight:700;font-size:17px;box-shadow:0 0 0 8px var(--soft);transition:transform .15s}
+.big:hover{transform:scale(1.03)}
+.big.on{border-radius:28px;animation:pulse 1.4s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 16px var(--soft)}}
+@media(prefers-reduced-motion:reduce){.big.on,.micon{animation:none}}
+.time{font:600 34px/1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.meter{width:100%;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--acc);transition:width .08s}
+/* calendário */
+.cal-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.cal-h button{min-width:44px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cal .wd{font-size:12px;color:var(--muted);padding:4px 0}
+.cal button{padding:6px 0 12px;min-height:46px;border-radius:10px;border:1px solid transparent;background:none;position:relative;font-variant-numeric:tabular-nums}
+.cal button.out{color:var(--muted);opacity:.45}
+.cal button.today{border-color:var(--acc2)}
+.cal button.sel{background:var(--acc2);color:#fff}
+.dots{position:absolute;left:0;right:0;bottom:5px;display:flex;justify-content:center;gap:3px}
+.dots i{width:6px;height:6px;border-radius:50%}
+.d-r{background:var(--acc)}.d-n{background:var(--acc2)}.d-c{background:var(--gold)}
+.cal button.sel .dots i{background:#fff}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;margin:10px 0 0}
+.leg span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:var(--c)}
+/* itens */
+.mtg{display:block;width:100%;text-align:left;padding:14px;border-radius:12px}
+.mtg+.mtg{margin-top:8px}
+.mtg b{display:block;font-weight:600}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--soft2);color:var(--acc2);margin-left:6px;white-space:nowrap;font-weight:500}
+.pill.wait,.pill.late{background:var(--soft);color:var(--acc)}
+.pill.paid{background:var(--soft3);color:var(--ok)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:10px}
+.tabs button{border-radius:99px;min-height:38px;padding:6px 14px}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tx{white-space:pre-wrap;overflow-wrap:anywhere;max-height:60vh;overflow:auto;padding:12px;background:var(--bg);border-radius:10px}
+mark{background:#ffe15a;color:#000}
+ul.l{margin:6px 0 0;padding-left:20px}
+audio{width:100%}
+.msg{padding:10px 12px;border-radius:10px;background:var(--soft2);font-size:14px}
+.msg.err{background:var(--soft);color:var(--acc)}
+.empty{padding:22px 10px;text-align:center;color:var(--muted)}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);max-width:min(520px,92vw);padding:20px}
+dialog::backdrop{background:#0008}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(1turn)}}
+.sub{font-size:13px;font-weight:600;color:var(--muted);margin:16px 0 6px}
+/* contas */
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sum div{padding:12px;border-radius:12px;background:var(--bg)}
+.sum small{display:block;color:var(--muted);font-size:13px}
+.sum b{font:600 clamp(18px,2.6vw,26px)/1.2 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok)}
+.conta{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line)}
+.conta:last-child{border-bottom:0}
+.conta.pg .nm{text-decoration:line-through;color:var(--muted)}
+.conta .v{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.form-c{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:end}
+@media(max-width:600px){.form-c{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.form-c .nome{grid-column:1/-1}.sum b{font-size:18px}}
+/* anotações */
+.nota{padding:12px 14px;border-radius:12px;background:var(--bg)}
+.nota+.nota{margin-top:8px}
+.nota p{margin:0 0 6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.micon{background:var(--acc);border-color:var(--acc);color:#fff;animation:pulse2 1.2s infinite}
+@keyframes pulse2{50%{opacity:.7}}
+.sync{font-size:13px;color:var(--muted);white-space:nowrap}
+.sync.err{color:var(--acc)}
+#qr{display:flex;justify-content:center;padding:12px;background:#fff;border-radius:12px}
+#qr img,#qr canvas{max-width:100%;height:auto}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Minha Agenda</h1>
+    <div class="row">
+      <span id="sync" class="sync"></span>
+      <input id="busca" type="search" placeholder="Buscar em tudo…" style="width:220px">
+      <button id="btnConfig">Configurar</button>
+    </div>
+  </header>
+
+  <nav class="main" id="nav">
+    <button data-aba="reunioes">Reuniões</button>
+    <button data-aba="contas">Contas</button>
+    <button data-aba="anotacoes">Anotações</button>
+  </nav>
+
+  <div id="avisoChave" class="msg err" hidden style="margin-bottom:16px">
+    Falta a chave do Gemini para transcrever. Clique em <b>Configurar</b>. Você ainda pode gravar; a transcrição fica para depois.
+  </div>
+
+  <section class="card stack" id="painelBusca" hidden style="margin-bottom:20px"></section>
+
+  <!-- ======== REUNIÕES ======== -->
+  <div class="grid" id="abaReunioes">
+    <div class="stack">
+      <section class="card rec">
+        <input id="titulo" placeholder="Nome da reunião (opcional)">
+        <button id="btnRec" class="big">Gravar</button>
+        <div class="time" id="tempo">00:00</div>
+        <div class="meter"><i id="nivel"></i></div>
+        <div class="row" style="justify-content:center">
+          <button id="btnPausa" disabled>Pausar</button>
+          <label class="muted" style="cursor:pointer"><input id="arquivo" type="file" accept="audio/*,video/*" hidden><u>ou enviar um áudio</u></label>
+        </div>
+        <p class="muted" id="recInfo" style="margin:0">Deixe esta aba aberta enquanto grava.</p>
+      </section>
+
+      <section class="card">
+        <div class="cal-h">
+          <button id="mesAnt" aria-label="Mês anterior">‹</button>
+          <h3 id="mesNome"></h3>
+          <button id="mesProx" aria-label="Próximo mês">›</button>
+        </div>
+        <div class="cal" id="cal"></div>
+        <div class="leg muted"><span style="--c:var(--acc)">reunião</span><span style="--c:var(--gold)">conta vence</span><span style="--c:var(--acc2)">anotação</span></div>
+      </section>
+    </div>
+
+    <div class="stack" id="direita">
+      <section class="card stack" id="painelDia">
+        <div class="row between">
+          <h2 id="diaNome"></h2>
+          <button id="btnHoje">Hoje</button>
+        </div>
+        <div id="conteudoDia"></div>
+        <form id="formNotaDia" class="row">
+          <input id="notaDiaTxt" placeholder="Anotar algo neste dia…" style="flex:1">
+          <button class="pri">Anotar</button>
+        </form>
+      </section>
+      <section class="card stack" id="painelReuniao" hidden></section>
+    </div>
+  </div>
+
+  <!-- ======== CONTAS ======== -->
+  <div class="stack" id="abaContas" hidden>
+    <section class="card stack">
+      <div class="cal-h">
+        <button id="cMesAnt" aria-label="Mês anterior">‹</button>
+        <h2 id="cMesNome"></h2>
+        <button id="cMesProx" aria-label="Próximo mês">›</button>
+      </div>
+      <div class="sum">
+        <div><small>Total do mês</small><b id="sTotal"></b></div>
+        <div><small>Já pago</small><b id="sPago" style="color:var(--ok)"></b></div>
+        <div><small>Falta pagar</small><b id="sFalta" style="color:var(--acc)"></b></div>
+      </div>
+      <div class="bar"><i id="sBar"></i></div>
+      <div id="listaContas"></div>
+    </section>
+
+    <section class="card">
+      <h3 style="margin-bottom:12px">Nova conta</h3>
+      <form id="formConta" class="form-c">
+        <label class="nome">Nome<input id="cNome" required placeholder="Ex.: Luz, aluguel, cartão"></label>
+        <label>Valor (R$)<input id="cValor" required inputmode="decimal" placeholder="0,00"></label>
+        <label>Vencimento<input id="cVenc" type="date" required></label>
+        <label class="row" style="grid-column:1/-1;gap:10px;cursor:pointer"><input id="cMensal" type="checkbox"> Repete todo mês</label>
+        <button class="pri" style="grid-column:1/-1">Adicionar conta</button>
+      </form>
+    </section>
+  </div>
+
+  <!-- ======== ANOTAÇÕES ======== -->
+  <div class="stack" id="abaAnotacoes" hidden>
+    <section class="card stack">
+      <form id="formNota" class="stack">
+        <textarea id="nTexto" placeholder="Escreva uma anotação…"></textarea>
+        <div class="row between">
+          <div class="row">
+            <input id="nData" type="date" style="width:auto">
+            <button type="button" id="nMic" title="Falar a anotação (o Gemini transcreve)">🎤 Falar</button>
+          </div>
+          <button class="pri">Salvar anotação</button>
+        </div>
+        <p class="muted" id="nInfo" style="margin:0" hidden></p>
+      </form>
+    </section>
+    <section class="card" id="listaNotas"></section>
+  </div>
+</div>
+
+<dialog id="dlgConfig">
+  <form method="dialog" class="stack" id="formConfig">
+    <h2>Configurar</h2>
+    <label>Chave da API do Gemini
+      <input id="cfgChave" type="password" autocomplete="off" placeholder="AIza…">
+    </label>
+    <p class="muted" style="margin:0">É a mesma chave do seu <b>chave_gemini.txt</b>. Ela fica salva só neste navegador e é enviada apenas ao Google.</p>
+    <label>Modelo
+      <select id="cfgModelo">
+        <option value="gemini-flash-latest">Gemini Flash (rápido, recomendado)</option>
+        <option value="gemini-3.8-flash">Gemini 3.8 Flash (mais novo)</option>
+        <option value="gemini-pro-latest">Gemini Pro (mais caprichado, mais lento)</option>
+      </select>
+    </label>
+    <h3 style="margin-top:20px">Sincronizar celular e notebook</h3>
+    <label>Chave de acesso do GitHub
+      <input id="cfgToken" type="password" autocomplete="off" placeholder="github_pat_…">
+    </label>
+    <label>Repositório dos dados
+      <input id="cfgRepo" autocomplete="off" placeholder="usuario/agenda-dados">
+    </label>
+    <p class="muted" style="margin:0">Não tem a chave? <a id="linkToken" target="_blank" rel="noopener">Criar chave no GitHub</a> e, em <i>Repository access</i>, escolha só o repositório <b>agenda-dados</b>.</p>
+    <div class="row">
+      <button type="button" id="btnTestar">Testar conexão</button>
+      <button type="button" id="btnConectar">Conectar outro aparelho</button>
+    </div>
+    <p class="muted" id="cfgMsg" style="margin:0" hidden></p>
+    <div id="boxQr" hidden class="stack">
+      <div id="qr"></div>
+      <p class="muted" style="margin:0">Aponte a câmera do celular para o código e abra o link. O celular fica configurado com as mesmas chaves. <b>Não mostre este código para ninguém.</b></p>
+    </div>
+    <div class="row between" style="margin-top:20px">
+      <div class="row">
+        <button type="button" id="btnBackup">Baixar backup</button>
+        <label class="muted" style="cursor:pointer"><input id="restaurar" type="file" accept=".json" hidden><u>restaurar backup</u></label>
+      </div>
+      <button class="pri" value="ok">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+{
+/* ---------- utilidades ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const br = k => k.split('-').reverse().join('/');
+const fmtDur = s => { s = Math.round(s); const h = Math.floor(s/3600); return (h ? h + ':' : '') + pad(Math.floor(s/60)%60) + ':' + pad(s%60); };
+const reais = c => (c / 100).toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'});
+const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const SEMANA = ['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const ls = { get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch {} } };
+const hoje = () => ymd(new Date());
+const mesDe = k => k.slice(0, 7);
+
+/* ---------- banco local (IndexedDB) ---------- */
+let dbp;
+function db(){
+  return dbp ??= new Promise((ok, no) => {
+    const r = indexedDB.open('reunioes', 3);
+    r.onupgradeneeded = () => {
+      const d = r.result, n = d.objectStoreNames;
+      if (!n.contains('reunioes')) d.createObjectStore('reunioes', {keyPath: 'id'});
+      if (!n.contains('audios')) d.createObjectStore('audios');
+      if (!n.contains('notas')) d.createObjectStore('notas');
+      if (!n.contains('anotacoes')) d.createObjectStore('anotacoes', {keyPath: 'id'});
+      if (!n.contains('contas')) d.createObjectStore('contas', {keyPath: 'id'});
+      if (!n.contains('meta')) d.createObjectStore('meta');
+    };
+    r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+  });
+}
+async function tx(store, mode, fn){
+  const d = await db();
+  return new Promise((ok, no) => {
+    const t = d.transaction(store, mode), s = t.objectStore(store); let out;
+    const r = fn(s); if (r && 'onsuccess' in r) r.onsuccess = () => out = r.result;
+    t.oncomplete = () => ok(out); t.onerror = () => no(t.error);
+  });
+}
+const putRaw = (st, v, k) => tx(st, 'readwrite', s => s.put(v, k));
+const delRaw = (st, k) => tx(st, 'readwrite', s => s.delete(k));
+const get = (st, k) => tx(st, 'readonly', s => s.get(k));
+const SYNC = ['reunioes', 'anotacoes', 'contas'];
+/* toda mudança feita pela pessoa ganha data de atualização e vai para a nuvem */
+async function put(st, v, k){
+  if (SYNC.includes(st)){ v.atualizado = Date.now(); agendarSync(); }
+  return putRaw(st, v, k);
+}
+async function del(st, k){
+  if (SYNC.includes(st)){
+    const ap = (await get('meta', 'apagados')) || {}; ap[k] = Date.now();
+    await putRaw('meta', ap, 'apagados'); agendarSync();
+  }
+  return delRaw(st, k);
+}
+const all = st => tx(st, 'readonly', s => s.getAll());
+const allKeys = st => tx(st, 'readonly', s => s.getAllKeys());
+
+/* ---------- estado ---------- */
+let reunioes = [], notas = [], contas = [];
+let aba = 'reunioes', diaSel = hoje(), mesVis = new Date(), cMes = mesDe(hoje());
+mesVis.setDate(1);
+let abertaId = null, abaSel = 'resumo';
+
+async function carregar(){
+  // anotações antigas (um texto por dia) viram anotações normais
+  for (const k of await allKeys('notas')){
+    const v = await get('notas', k);
+    if (v && v.trim()) await put('anotacoes', {id: uid('n'), dia: k, criada: Date.now(), texto: v.trim()});
+    await del('notas', k);
+  }
+  reunioes = (await all('reunioes')).sort((a,b) => b.inicio - a.inicio);
+  notas = (await all('anotacoes')).sort((a,b) => b.dia.localeCompare(a.dia) || b.criada - a.criada);
+  contas = await all('contas');
+  render();
+}
+
+/* ---------- contas: ocorrências por mês ---------- */
+function ocorrencias(mes){
+  const [y, m] = mes.split('-').map(Number), ult = new Date(y, m, 0).getDate();
+  return contas.flatMap(c => {
+    if (!c.mensal) return mesDe(c.venc) === mes ? [{c, dia: c.venc, pago: !!c.pagas?.[mes]}] : [];
+    if (mesDe(c.venc) > mes) return [];
+    const d = Math.min(Number(c.venc.slice(8)), ult);
+    return [{c, dia: `${mes}-${pad(d)}`, pago: !!c.pagas?.[mes]}];
+  }).sort((a,b) => a.dia.localeCompare(b.dia) || a.c.nome.localeCompare(b.c.nome));
+}
+
+/* ---------- navegação ---------- */
+$('#nav').onclick = e => { const b = e.target.closest('[data-aba]'); if (b){ aba = b.dataset.aba; history.replaceState(null, '', '#' + aba); render(); } };
+const h0 = location.hash.slice(1); if (['reunioes','contas','anotacoes'].includes(h0)) aba = h0;
+
+function render(){
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.aba === aba));
+  const buscando = !!$('#busca').value.trim();
+  $('#abaReunioes').hidden = buscando || aba !== 'reunioes';
+  $('#abaContas').hidden = buscando || aba !== 'contas';
+  $('#abaAnotacoes').hidden = buscando || aba !== 'anotacoes';
+  $('#avisoChave').hidden = !!ls.get('gemini_chave') || aba === 'contas';
+  renderBusca();
+  if (buscando) return;
+  if (aba === 'reunioes'){ renderCal(); $('#painelDia').hidden = !!abertaId; if (!abertaId) renderDia(); renderReuniao(); }
+  if (aba === 'contas') renderContas();
+  if (aba === 'anotacoes') renderNotas();
+}
+
+/* ---------- calendário ---------- */
+function renderCal(){
+  $('#mesNome').textContent = MESES[mesVis.getMonth()] + ' ' + mesVis.getFullYear();
+  const comR = new Set(reunioes.map(r => r.dia)), comN = new Set(notas.map(n => n.dia));
+  const ini = new Date(mesVis); ini.setDate(1 - ini.getDay());
+  const comC = new Set();
+  for (let i = -1; i <= 1; i++){ const d = new Date(mesVis.getFullYear(), mesVis.getMonth() + i, 1); ocorrencias(ymd(d).slice(0,7)).forEach(o => !o.pago && comC.add(o.dia)); }
+  const hj = hoje();
+  let h = 'DSTQQSS'.split('').map(c => `<div class="wd">${c}</div>`).join('');
+  for (let i = 0; i < 42; i++){
+    const d = new Date(ini); d.setDate(ini.getDate() + i);
+    const k = ymd(d), cls = [];
+    if (d.getMonth() !== mesVis.getMonth()) cls.push('out');
+    if (k === hj) cls.push('today');
+    if (k === diaSel) cls.push('sel');
+    const dots = (comR.has(k) ? '<i class="d-r"></i>' : '') + (comC.has(k) ? '<i class="d-c"></i>' : '') + (comN.has(k) ? '<i class="d-n"></i>' : '');
+    h += `<button data-dia="${k}" class="${cls.join(' ')}">${d.getDate()}<span class="dots">${dots}</span></button>`;
+  }
+  $('#cal').innerHTML = h;
+}
+$('#cal').onclick = e => { const b = e.target.closest('[data-dia]'); if (b) selDia(b.dataset.dia); };
+$('#mesAnt').onclick = () => { mesVis.setMonth(mesVis.getMonth() - 1); renderCal(); };
+$('#mesProx').onclick = () => { mesVis.setMonth(mesVis.getMonth() + 1); renderCal(); };
+$('#btnHoje').onclick = () => selDia(hoje());
+function selDia(k){
+  diaSel = k; const [y,m] = k.split('-').map(Number);
+  mesVis = new Date(y, m - 1, 1); abertaId = null; aba = 'reunioes'; $('#busca').value = '';
+  render();
+}
+
+/* ---------- painel do dia ---------- */
+function renderDia(){
+  const [y,m,d] = diaSel.split('-').map(Number), dt = new Date(y, m-1, d);
+  $('#diaNome').textContent = `${SEMANA[dt.getDay()]}, ${d} de ${MESES[m-1]}`;
+  const rs = reunioes.filter(r => r.dia === diaSel).sort((a,b) => a.inicio - b.inicio);
+  const cs = ocorrencias(mesDe(diaSel)).filter(o => o.dia === diaSel);
+  const ns = notas.filter(n => n.dia === diaSel);
+  let h = '';
+  if (rs.length) h += '<div class="sub">Reuniões</div>' + rs.map(itemReuniao).join('');
+  if (cs.length) h += '<div class="sub">Contas que vencem</div>' + cs.map(itemConta).join('');
+  if (ns.length) h += '<div class="sub">Anotações</div>' + ns.map(itemNota).join('');
+  $('#conteudoDia').innerHTML = h || '<div class="empty">Nada neste dia ainda.</div>';
+}
+$('#formNotaDia').onsubmit = async e => {
+  e.preventDefault(); const t = $('#notaDiaTxt').value.trim(); if (!t) return;
+  await salvarNota({id: uid('n'), dia: diaSel, criada: Date.now(), texto: t}); $('#notaDiaTxt').value = '';
+};
+
+/* ---------- reuniões ---------- */
+function itemReuniao(r){
+  const hora = new Date(r.inicio).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+  const st = r.status === 'pronta' ? '' : r.status === 'transcrevendo' ? '<span class="pill">transcrevendo…</span>' : '<span class="pill wait">sem transcrição</span>';
+  return `<button class="mtg" data-id="${esc(r.id)}"><b>${esc(r.titulo || 'Reunião')} ${st}</b><span class="muted">${hora} · ${fmtDur(r.duracao || 0)}${r.resumo ? ' · ' + esc(r.resumo.slice(0, 90)) + (r.resumo.length > 90 ? '…' : '') : ''}</span></button>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest('.mtg[data-id]'); if (b) abrir(b.dataset.id); });
+
+let audioUrl;
+async function renderReuniao(){
+  const p = $('#painelReuniao'), r = reunioes.find(x => x.id === abertaId);
+  if (!r){ p.hidden = true; return; }
+  p.hidden = false;
+  const blob = await obterAudio(r);
+  if (abertaId !== r.id) return;
+  if (audioUrl) URL.revokeObjectURL(audioUrl);
+  audioUrl = blob ? URL.createObjectURL(blob) : null;
+  const data = new Date(r.inicio).toLocaleString('pt-BR', {dateStyle:'long', timeStyle:'short'});
+  const lista = (t, a) => a?.length ? `<h3 style="margin-top:14px">${t}</h3><ul class="l">${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+  const tabs = [['resumo','Resumo'],['transcricao','Transcrição'],['notas','Minhas anotações']];
+  let corpo = '';
+  if (abaSel === 'resumo'){
+    corpo = r.status === 'pronta'
+      ? `<p style="margin:0">${esc(r.resumo)}</p>${lista('Decisões', r.decisoes)}${lista('Tarefas e próximos passos', r.tarefas)}`
+      : `<div class="empty">${r.status === 'transcrevendo' ? '<span class="spin"></span>O Gemini está ouvindo a reunião…' : 'Ainda não transcrita.'}</div>`;
+  } else if (abaSel === 'transcricao'){
+    corpo = r.transcricao ? `<div class="tx">${marcar(esc(r.transcricao))}</div>` : '<div class="empty">Sem transcrição ainda.</div>';
+  } else {
+    corpo = `<textarea id="notaReuniao" style="min-height:200px" placeholder="Suas anotações sobre esta reunião…">${esc(r.notas || '')}</textarea><p class="muted" id="notaRSalva" style="margin:4px 0 0">&nbsp;</p>`;
+  }
+  p.innerHTML = `
+    <div class="row between">
+      <button id="voltar">‹ Voltar</button>
+      <div class="row">
+        ${r.status !== 'transcrevendo' && blob ? `<button id="btnTrans" class="pri">${r.status === 'pronta' ? 'Transcrever de novo' : 'Transcrever com Gemini'}</button>` : ''}
+        <button id="btnExport">Baixar .txt</button>
+        <button id="btnApagar" class="del">Apagar</button>
+      </div>
+    </div>
+    <input id="tituloR" value="${esc(r.titulo || '')}" placeholder="Nome da reunião" style="font:600 20px 'Inter Tight',sans-serif">
+    <p class="muted" style="margin:0">${esc(data)} · ${fmtDur(r.duracao || 0)}${r.participantes?.length ? ' · ' + esc(r.participantes.join(', ')) : ''}</p>
+    ${audioUrl ? `<audio controls src="${audioUrl}"></audio>` : '<p class="muted">Áudio não disponível.</p>'}
+    ${r.erro ? `<div class="msg err">${esc(r.erro)}</div>` : ''}
+    <div class="tabs">${tabs.map(([k,t]) => `<button data-sub="${k}" class="${k === abaSel ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <div>${corpo}</div>`;
+  $('#voltar').onclick = () => { abertaId = null; render(); };
+  p.querySelector('.tabs').onclick = e => { const b = e.target.closest('[data-sub]'); if (b){ abaSel = b.dataset.sub; renderReuniao(); } };
+  $('#tituloR').onchange = async e => { r.titulo = e.target.value.trim(); await put('reunioes', r); };
+  $('#btnTrans') && ($('#btnTrans').onclick = () => transcrever(r.id));
+  $('#btnExport').onclick = () => exportar(r);
+  confirmar($('#btnApagar'), 'Apagar', () => apagarReuniao(r.id));
+  const nr = $('#notaReuniao');
+  if (nr){ let t; nr.oninput = () => { clearTimeout(t); $('#notaRSalva').textContent = 'salvando…';
+    t = setTimeout(async () => { r.notas = nr.value; await put('reunioes', r); $('#notaRSalva').textContent = 'salvo'; }, 500); }; }
+}
+function confirmar(b, rotulo, fn){
+  b.onclick = () => {
+    if (b.dataset.conf){ fn(); return; }
+    b.dataset.conf = 1; b.textContent = 'Confirmar?';
+    setTimeout(() => { if (b.isConnected){ delete b.dataset.conf; b.textContent = rotulo; } }, 4000);
+  };
+}
+function marcar(html){
+  const q = $('#busca').value.trim(); if (!q) return html;
+  const re = new RegExp(esc(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+  return html.replace(re, m => `<mark>${m}</mark>`);
+}
+function abrir(id){
+  const buscando = !!$('#busca').value.trim();
+  abertaId = id; abaSel = buscando ? 'transcricao' : 'resumo'; aba = 'reunioes';
+  const r = reunioes.find(x => x.id === id);
+  if (r){ diaSel = r.dia; const [y,m] = r.dia.split('-').map(Number); mesVis = new Date(y, m-1, 1); }
+  $('#busca').value = '';
+  render(); $('#painelReuniao').scrollIntoView({behavior:'smooth', block:'start'});
+}
+async function apagarReuniao(id){
+  await del('reunioes', id); await del('audios', id);
+  reunioes = reunioes.filter(r => r.id !== id); abertaId = null; render();
+}
+function exportar(r){
+  const t = [r.titulo || 'Reunião', new Date(r.inicio).toLocaleString('pt-BR'), '',
+    'RESUMO', r.resumo || '-', '', 'DECISÕES', ...(r.decisoes || []).map(x => '- ' + x), '',
+    'TAREFAS', ...(r.tarefas || []).map(x => '- ' + x), '', 'MINHAS ANOTAÇÕES', r.notas || '-', '',
+    'TRANSCRIÇÃO', r.transcricao || '-'].join('\n');
+  baixar(new Blob([t], {type:'text/plain;charset=utf-8'}), `${r.dia} ${(r.titulo || 'reuniao').replace(/[\\/:*?"<>|]/g, '')}.txt`);
+}
+function baixar(blob, nome){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+/* ---------- contas ---------- */
+function itemConta(o){
+  const late = !o.pago && o.dia < hoje();
+  const st = o.pago ? '<span class="pill paid">paga</span>' : late ? '<span class="pill late">atrasada</span>' : '';
+  return `<div class="conta${o.pago ? ' pg' : ''}">
+    <input type="checkbox" data-pagar="${esc(o.c.id)}" data-mes="${mesDe(o.dia)}" ${o.pago ? 'checked' : ''} aria-label="Marcar como paga">
+    <div><div class="nm">${esc(o.c.nome)} ${st}</div><div class="muted">vence ${br(o.dia).slice(0,5)}${o.c.mensal ? ' · todo mês' : ''}</div></div>
+    <span class="v">${reais(o.c.valor)}</span>
+    <button class="mini del" data-apagar-conta="${esc(o.c.id)}" title="Apagar">✕</button>
+  </div>`;
+}
+function renderContas(){
+  const [y, m] = cMes.split('-').map(Number);
+  $('#cMesNome').textContent = MESES[m-1] + ' ' + y;
+  const os = ocorrencias(cMes);
+  const tot = os.reduce((s, o) => s + o.c.valor, 0), pago = os.filter(o => o.pago).reduce((s, o) => s + o.c.valor, 0);
+  $('#sTotal').textContent = reais(tot); $('#sPago').textContent = reais(pago); $('#sFalta').textContent = reais(tot - pago);
+  $('#sBar').style.width = tot ? (pago / tot * 100) + '%' : 0;
+  const ab = os.filter(o => !o.pago), pg = os.filter(o => o.pago);
+  $('#listaContas').innerHTML = !os.length ? '<div class="empty">Nenhuma conta neste mês. Adicione abaixo.</div>' :
+    (ab.length ? '<div class="sub">A pagar</div>' + ab.map(itemConta).join('') : '<div class="msg" style="background:var(--soft3);color:var(--ok)">Tudo pago neste mês.</div>') +
+    (pg.length ? '<div class="sub">Pagas</div>' + pg.map(itemConta).join('') : '');
+}
+const mudaMes = n => { const [y, m] = cMes.split('-').map(Number); cMes = ymd(new Date(y, m - 1 + n, 1)).slice(0, 7); renderContas(); };
+$('#cMesAnt').onclick = () => mudaMes(-1); $('#cMesProx').onclick = () => mudaMes(1);
+document.addEventListener('change', async e => {
+  const cb = e.target.closest('[data-pagar]'); if (!cb) return;
+  const c = contas.find(x => x.id === cb.dataset.pagar); if (!c) return;
+  c.pagas = {...(c.pagas || {})}; if (cb.checked) c.pagas[cb.dataset.mes] = Date.now(); else delete c.pagas[cb.dataset.mes];
+  await put('contas', c); render();
+});
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-apagar-conta]'); if (!b) return;
+  const c = contas.find(x => x.id === b.dataset.apagarConta); if (!c) return;
+  if (!b.dataset.conf){ b.dataset.conf = 1; b.textContent = c.mensal ? 'Apagar de todos os meses?' : 'Apagar?';
+    setTimeout(() => { if (b.isConnected){ delete b.dataset.conf; b.textContent = '✕'; } }, 4000); return; }
+  await del('contas', c.id); contas = contas.filter(x => x.id !== c.id); render();
+});
+$('#formConta').onsubmit = async e => {
+  e.preventDefault();
+  const v = Math.round(parseFloat($('#cValor').value.replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) * 100);
+  if (!isFinite(v) || v <= 0){ $('#cValor').setCustomValidity('Valor inválido'); $('#cValor').reportValidity(); return; }
+  const c = {id: uid('c'), nome: $('#cNome').value.trim(), valor: v, venc: $('#cVenc').value, mensal: $('#cMensal').checked, pagas: {}, criada: Date.now()};
+  await put('contas', c); contas.push(c);
+  cMes = mesDe(c.venc); $('#formConta').reset(); $('#cVenc').value = hoje(); render();
+};
+$('#cValor').oninput = () => $('#cValor').setCustomValidity('');
+$('#cVenc').value = hoje();
+
+/* ---------- anotações ---------- */
+function itemNota(n){
+  const hora = new Date(n.criada).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+  return `<div class="nota" data-nota="${esc(n.id)}"><p>${marcar(esc(n.texto))}</p>
+    <div class="row between"><span class="muted">${br(n.dia)} · ${hora}</span>
+    <span class="row"><button class="mini" data-editar="${esc(n.id)}">Editar</button><button class="mini del" data-apagar-nota="${esc(n.id)}">Apagar</button></span></div></div>`;
+}
+function renderNotas(){
+  if (!$('#nData').value) $('#nData').value = hoje();
+  if (!notas.length){ $('#listaNotas').innerHTML = '<div class="empty">Nenhuma anotação ainda. Escreva a primeira acima.</div>'; return; }
+  let h = '', dia = '';
+  for (const n of notas){
+    if (n.dia !== dia){ dia = n.dia; const [y,m,d] = dia.split('-').map(Number);
+      h += `<div class="sub" style="${h ? '' : 'margin-top:0'}">${SEMANA[new Date(y,m-1,d).getDay()]}, ${d} de ${MESES[m-1]} de ${y}</div>`; }
+    h += itemNota(n);
+  }
+  $('#listaNotas').innerHTML = h;
+}
+async function salvarNota(n){
+  await put('anotacoes', n);
+  notas = [n, ...notas.filter(x => x.id !== n.id)].sort((a,b) => b.dia.localeCompare(a.dia) || b.criada - a.criada);
+  render();
+}
+$('#formNota').onsubmit = async e => {
+  e.preventDefault(); const t = $('#nTexto').value.trim(); if (!t) return;
+  await salvarNota({id: uid('n'), dia: $('#nData').value || hoje(), criada: Date.now(), texto: t});
+  $('#nTexto').value = '';
+};
+document.addEventListener('click', async e => {
+  const a = e.target.closest('[data-apagar-nota]');
+  if (a){
+    if (!a.dataset.conf){ a.dataset.conf = 1; a.textContent = 'Confirmar?'; setTimeout(() => { if (a.isConnected){ delete a.dataset.conf; a.textContent = 'Apagar'; } }, 4000); return; }
+    await del('anotacoes', a.dataset.apagarNota); notas = notas.filter(n => n.id !== a.dataset.apagarNota); render(); return;
+  }
+  const ed = e.target.closest('[data-editar]'); if (!ed) return;
+  const n = notas.find(x => x.id === ed.dataset.editar), box = ed.closest('.nota');
+  box.innerHTML = `<textarea>${esc(n.texto)}</textarea><div class="row between" style="margin-top:8px"><input type="date" value="${n.dia}" style="width:auto"><span class="row"><button class="mini" data-x>Cancelar</button><button class="mini pri" data-ok>Salvar</button></span></div>`;
+  box.querySelector('textarea').focus();
+  box.querySelector('[data-x]').onclick = () => render();
+  box.querySelector('[data-ok]').onclick = () => { const t = box.querySelector('textarea').value.trim(); if (t) salvarNota({...n, texto: t, dia: box.querySelector('input').value || n.dia}); };
+});
+
+/* anotação falada: grava um áudio curto e o Gemini transcreve */
+let nRec;
+$('#nMic').onclick = async () => {
+  const info = $('#nInfo');
+  if (nRec && nRec.state === 'recording'){ nRec.stop(); return; }
+  if (!ls.get('gemini_chave')){ $('#dlgConfig').showModal(); return; }
+  let st; try { st = await navigator.mediaDevices.getUserMedia({audio: true}); } catch { info.hidden = false; info.textContent = 'Não consegui usar o microfone.'; return; }
+  const mime = tipos.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+  nRec = new MediaRecorder(st, mime ? {mimeType: mime} : {}); const pd = [];
+  nRec.ondataavailable = e => e.data.size && pd.push(e.data);
+  nRec.onstop = async () => {
+    st.getTracks().forEach(t => t.stop());
+    $('#nMic').classList.remove('micon'); $('#nMic').textContent = '🎤 Falar';
+    info.hidden = false; info.innerHTML = '<span class="spin"></span>Transcrevendo…';
+    try {
+      const blob = new Blob(pd, {type: nRec.mimeType || 'audio/webm'});
+      const j = await gemini([{inline_data: {mime_type: blob.type.split(';')[0], data: await b64(blob)}},
+        {text: 'Transcreva este áudio em português, exatamente como foi dito, com pontuação. Responda só com o texto, sem comentários.'}]);
+      const t = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
+      const ta = $('#nTexto'); ta.value = (ta.value.trim() ? ta.value.trim() + '\n' : '') + t; info.hidden = true;
+    } catch (e) { info.textContent = 'Não deu para transcrever: ' + e.message; }
+  };
+  nRec.start(); $('#nMic').classList.add('micon'); $('#nMic').textContent = '■ Parar';
+  info.hidden = false; info.textContent = 'Fale agora. Clique em Parar quando terminar.';
+};
+
+/* ---------- busca ---------- */
+function renderBusca(){
+  const q = $('#busca').value.trim().toLowerCase(), p = $('#painelBusca');
+  if (!q){ p.hidden = true; return; }
+  const rs = reunioes.filter(r => [r.titulo, r.resumo, r.transcricao, r.notas, ...(r.tarefas || []), ...(r.decisoes || [])].join(' ').toLowerCase().includes(q));
+  const ns = notas.filter(n => n.texto.toLowerCase().includes(q));
+  const cs = contas.filter(c => c.nome.toLowerCase().includes(q));
+  p.hidden = false;
+  p.innerHTML = `<h2>Resultados para “${esc(q)}”</h2>
+    ${rs.length ? '<div class="sub">Reuniões</div>' + rs.map(r => itemReuniao(r).replace('<b>', `<b><span class="muted">${br(r.dia)}</span> `)).join('') : ''}
+    ${cs.length ? '<div class="sub">Contas</div>' + cs.map(c => `<button class="mtg" data-ir-conta="${mesDe(c.venc)}"><b>${esc(c.nome)}</b><span class="muted">${reais(c.valor)} · vence ${br(c.venc)}${c.mensal ? ' · todo mês' : ''}</span></button>`).join('') : ''}
+    ${ns.length ? '<div class="sub">Anotações</div>' + ns.map(itemNota).join('') : ''}
+    ${!rs.length && !ns.length && !cs.length ? '<div class="empty">Nada encontrado.</div>' : ''}`;
+  p.querySelectorAll('[data-ir-conta]').forEach(b => b.onclick = () => { cMes = b.dataset.irConta; aba = 'contas'; $('#busca').value = ''; render(); });
+}
+let buscaT; $('#busca').oninput = () => { clearTimeout(buscaT); buscaT = setTimeout(() => { abertaId = null; render(); }, 200); };
+
+/* ---------- gravação de reunião ---------- */
+let rec, stream, chunks = [], t0 = 0, acumulado = 0, timer, ctx, analyser, wakeLock;
+const tipos = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg;codecs=opus'];
+$('#btnRec').onclick = () => rec && rec.state !== 'inactive' ? parar() : iniciar();
+async function iniciar(){
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true}});
+  } catch (e) {
+    $('#recInfo').textContent = 'Não consegui usar o microfone. Permita o acesso no navegador (ícone de cadeado na barra de endereço).'; return;
+  }
+  const mime = tipos.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+  rec = new MediaRecorder(stream, mime ? {mimeType: mime, audioBitsPerSecond: 32000} : {});
+  chunks = []; acumulado = 0; t0 = Date.now();
+  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  rec.onstop = salvarGravacao;
+  rec.start(10000);
+  ctx = new AudioContext(); analyser = ctx.createAnalyser(); analyser.fftSize = 512;
+  ctx.createMediaStreamSource(stream).connect(analyser);
+  const buf = new Uint8Array(analyser.fftSize);
+  timer = setInterval(() => {
+    const s = acumulado + (rec.state === 'recording' ? (Date.now() - t0) / 1000 : 0);
+    $('#tempo').textContent = fmtDur(s);
+    analyser.getByteTimeDomainData(buf); let m = 0; for (const v of buf) m = Math.max(m, Math.abs(v - 128));
+    $('#nivel').style.width = Math.min(100, m / 64 * 100) + '%';
+  }, 100);
+  try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {}
+  $('#btnRec').classList.add('on'); $('#btnRec').textContent = 'Parar';
+  $('#btnPausa').disabled = false; $('#btnPausa').textContent = 'Pausar';
+  $('#recInfo').textContent = 'Gravando. Deixe esta aba aberta.';
+  window.onbeforeunload = () => true;
+}
+$('#btnPausa').onclick = () => {
+  if (!rec) return;
+  if (rec.state === 'recording'){ rec.pause(); acumulado += (Date.now() - t0) / 1000; $('#btnPausa').textContent = 'Continuar'; $('#recInfo').textContent = 'Pausado.'; }
+  else if (rec.state === 'paused'){ rec.resume(); t0 = Date.now(); $('#btnPausa').textContent = 'Pausar'; $('#recInfo').textContent = 'Gravando. Deixe esta aba aberta.'; }
+};
+function parar(){
+  if (rec.state === 'recording') acumulado += (Date.now() - t0) / 1000;
+  rec.stop(); stream.getTracks().forEach(t => t.stop());
+  clearInterval(timer); ctx?.close(); wakeLock?.release?.().catch(() => {});
+  $('#btnRec').classList.remove('on'); $('#btnRec').textContent = 'Gravar';
+  $('#btnPausa').disabled = true; $('#nivel').style.width = 0;
+  window.onbeforeunload = null;
+}
+async function salvarGravacao(){
+  const blob = new Blob(chunks, {type: rec.mimeType || 'audio/webm'});
+  await novaReuniao(blob, Date.now() - acumulado * 1000, acumulado);
+  $('#tempo').textContent = '00:00';
+}
+$('#arquivo').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const dur = await new Promise(ok => { const a = new Audio(); a.preload = 'metadata';
+    a.onloadedmetadata = () => ok(isFinite(a.duration) ? a.duration : 0); a.onerror = () => ok(0); a.src = URL.createObjectURL(f); });
+  if (!$('#titulo').value.trim()) $('#titulo').value = f.name.replace(/\.[^.]+$/, '');
+  await novaReuniao(f, f.lastModified || Date.now(), dur);
+};
+async function novaReuniao(blob, inicio, duracao){
+  const id = uid('r');
+  const r = {id, inicio, dia: ymd(new Date(inicio)), duracao, titulo: $('#titulo').value.trim(), status: 'nova', tipo: blob.type || 'audio/webm', audio: `audios/${id}.${extensao(blob.type)}`};
+  await put('audios', blob, id); await put('reunioes', r);
+  $('#titulo').value = ''; $('#recInfo').textContent = 'Reunião salva.';
+  reunioes.unshift(r); abrir(id);
+  if (ls.get('gemini_chave')) transcrever(id);
+}
+
+/* ---------- Gemini ---------- */
+const API = 'https://generativelanguage.googleapis.com';
+const PROMPT = `Você recebe a gravação de uma reunião (em português, mas pode haver outros idiomas).
+1. Transcreva TUDO, fielmente, na língua falada. Separe por falante ("Pessoa 1:", "Pessoa 2:"... ou o nome, se alguém se apresentar ou for chamado pelo nome). Comece cada fala com o tempo [mm:ss]. Um parágrafo por fala. Não repita trechos.
+2. Faça um resumo curto (3 a 6 frases) em português.
+3. Liste as decisões tomadas e as tarefas/próximos passos (com responsável e prazo, se forem ditos).
+4. Sugira um título curto para a reunião.
+Se o áudio estiver vazio ou sem fala, diga isso no resumo e deixe a transcrição vazia.`;
+const SCHEMA = {type: 'OBJECT', properties: {
+  titulo: {type: 'STRING'}, resumo: {type: 'STRING'}, participantes: {type: 'ARRAY', items: {type: 'STRING'}},
+  decisoes: {type: 'ARRAY', items: {type: 'STRING'}}, tarefas: {type: 'ARRAY', items: {type: 'STRING'}},
+  transcricao: {type: 'STRING'}}, required: ['titulo', 'resumo', 'transcricao', 'decisoes', 'tarefas']};
+
+async function gfetch(url, opt){
+  let res;
+  try { res = await fetch(url, opt); }
+  catch (e) { throw new Error(e.name === 'TimeoutError' || e.name === 'AbortError' ? 'O Gemini demorou demais para responder (timeout).' : 'Sem conexão com o Gemini. Verifique a internet.'); }
+  if (!res.ok){
+    let m = res.status + ''; try { m = (await res.json()).error?.message || m; } catch {}
+    if (res.status === 400 && /API key/i.test(m)) m = 'A chave do Gemini não foi aceita. Confira em Configurar.';
+    if (res.status === 429) m = 'Limite do Gemini atingido por agora. Tente de novo mais tarde. (' + m + ')';
+    throw new Error(m);
+  }
+  return res;
+}
+/* chama o Gemini; se o modelo estiver sobrecarregado ou aposentado, tenta outro */
+async function gemini(parts, generationConfig = {}, segundos = 90){
+  const chave = ls.get('gemini_chave');
+  const preferido = ls.get('gemini_modelo') || 'gemini-flash-latest';
+  const modelos = [preferido, ...['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-pro-latest'].filter(m => m !== preferido)];
+  const corpo = JSON.stringify({contents: [{role: 'user', parts}], generationConfig});
+  for (let i = 0; i < modelos.length; i++){
+    try {
+      const res = await gfetch(`${API}/v1beta/models/${modelos[i]}:generateContent`, {method: 'POST',
+        headers: {'x-goog-api-key': chave, 'Content-Type': 'application/json'}, body: corpo, signal: AbortSignal.timeout(segundos * 1000)});
+      return await res.json();
+    } catch (e) {
+      if (i >= modelos.length - 1 || !/demand|overload|unavailable|no longer|not found|timeout|503|500|Limite/i.test(e.message)) throw e;
+      await new Promise(ok => setTimeout(ok, 2000));
+    }
+  }
+}
+async function enviarArquivo(blob, chave){
+  const tipo = (blob.type || 'audio/webm').split(';')[0];
+  const ini = await gfetch(`${API}/upload/v1beta/files`, {method: 'POST', headers: {
+    'x-goog-api-key': chave, 'X-Goog-Upload-Protocol': 'resumable', 'X-Goog-Upload-Command': 'start',
+    'X-Goog-Upload-Header-Content-Length': blob.size, 'X-Goog-Upload-Header-Content-Type': tipo, 'Content-Type': 'application/json'},
+    body: JSON.stringify({file: {display_name: 'reuniao'}})});
+  const url = ini.headers.get('x-goog-upload-url');
+  const up = await gfetch(url, {method: 'POST', headers: {'X-Goog-Upload-Offset': '0', 'X-Goog-Upload-Command': 'upload, finalize'}, body: blob});
+  let f = (await up.json()).file;
+  for (let i = 0; f.state === 'PROCESSING' && i < 120; i++){
+    await new Promise(r => setTimeout(r, 3000));
+    f = await (await gfetch(`${API}/v1beta/${f.name}`, {headers: {'x-goog-api-key': chave}})).json();
+  }
+  if (f.state === 'FAILED') throw new Error('O Google não conseguiu processar o áudio.');
+  return {file_data: {mime_type: tipo, file_uri: f.uri}};
+}
+const b64 = blob => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.readAsDataURL(blob); });
+
+async function transcrever(id){
+  const chave = ls.get('gemini_chave');
+  if (!chave){ $('#dlgConfig').showModal(); return; }
+  const r = reunioes.find(x => x.id === id); if (!r) return;
+  const blob = await obterAudio(r); if (!blob){ r.erro = 'O áudio desta reunião não está neste aparelho nem na nuvem.'; render(); return; }
+  r.status = 'transcrevendo'; r.erro = ''; await put('reunioes', r); render();
+  try {
+    const parte = blob.size < 14e6
+      ? {inline_data: {mime_type: (blob.type || 'audio/webm').split(';')[0], data: await b64(blob)}}
+      : await enviarArquivo(blob, chave);
+    const j = await gemini([parte, {text: PROMPT}], {responseMimeType: 'application/json', responseSchema: SCHEMA, maxOutputTokens: 65536},
+      Math.max(120, (r.duracao || 0) * 0.6));
+    const txt = j.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+    let o; try { o = JSON.parse(txt); } catch { throw new Error('Resposta incompleta do Gemini' + (j.candidates?.[0]?.finishReason ? ' (' + j.candidates[0].finishReason + ')' : '') + '. Tente de novo.'); }
+    Object.assign(r, {status: 'pronta', resumo: o.resumo || '', transcricao: o.transcricao || '', decisoes: o.decisoes || [],
+      tarefas: o.tarefas || [], participantes: o.participantes || [], titulo: r.titulo || o.titulo || 'Reunião'});
+  } catch (e) {
+    r.status = 'nova'; r.erro = 'Não deu para transcrever: ' + (e.message || e);
+  }
+  await put('reunioes', r);
+  if (abertaId === id) abaSel = 'resumo';
+  render();
+}
+
+/* ---------- configurar / backup ---------- */
+$('#btnConfig').onclick = () => { $('#cfgToken').value = ls.get('gh_token') || ''; $('#cfgRepo').value = repoPadrao(); $('#boxQr').hidden = true; $('#cfgMsg').hidden = true; $('#cfgChave').value = ls.get('gemini_chave') || ''; $('#cfgModelo').value = ls.get('gemini_modelo') || 'gemini-flash-latest'; $('#dlgConfig').showModal(); };
+$('#formConfig').onsubmit = () => { ls.set('gemini_chave', $('#cfgChave').value.trim()); ls.set('gemini_modelo', $('#cfgModelo').value);
+  ls.set('gh_token', $('#cfgToken').value.trim()); ls.set('gh_repo', $('#cfgRepo').value.trim()); render(); sincronizar(); };
+$('#btnBackup').onclick = async () => {
+  const rs = await Promise.all((await all('reunioes')).map(async r => { const a = await get('audios', r.id); return {...r, audioDados: a ? {tipo: a.type, dados: await b64(a)} : null}; }));
+  baixar(new Blob([JSON.stringify({versao: 2, reunioes: rs, anotacoes: await all('anotacoes'), contas: await all('contas')})], {type: 'application/json'}), `backup-agenda-${hoje()}.json`);
+};
+$('#restaurar').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    for (const [k, v] of Object.entries(d.notas || {})) await put('notas', v, k);
+    for (const n of d.anotacoes || []) await put('anotacoes', n);
+    for (const c of d.contas || []) await put('contas', c);
+    for (const r of d.reunioes || []){
+      const {audioDados: audio, ...meta} = r; await put('reunioes', meta);
+      if (audio) await putRaw('audios', await (await fetch(`data:${audio.tipo};base64,${audio.dados}`)).blob(), r.id);
+    }
+    $('#dlgConfig').close(); await carregar();
+  } catch { $('#restaurar').closest('label').firstChild.nextSibling.textContent = 'arquivo inválido'; }
+};
+
+/* ---------- sincronização pelo GitHub (repositório privado) ---------- */
+const GH = 'https://api.github.com';
+function repoPadrao(){
+  const salvo = ls.get('gh_repo'); if (salvo) return salvo;
+  const m = location.hostname.match(/^([^.]+)\.github\.io$/i);
+  return m ? m[1] + '/agenda-dados' : '';
+}
+const ghPronto = () => !!(ls.get('gh_token') && repoPadrao());
+function extensao(tipo = ''){
+  return /mp4|m4a|aac/.test(tipo) ? 'm4a' : /ogg/.test(tipo) ? 'ogg' : /mpeg|mp3/.test(tipo) ? 'mp3' : /wav/.test(tipo) ? 'wav' : 'webm';
+}
+function bytesB64(u8){ let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+const txtB64 = t => bytesB64(new TextEncoder().encode(t));
+const b64Txt = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g, '')), c => c.charCodeAt(0)));
+
+async function gh(caminho, opt = {}, cru = false){
+  let res;
+  try {
+    res = await fetch(`${GH}/repos/${repoPadrao()}/contents/${caminho}`, {...opt, cache: 'no-store', headers: {
+      Authorization: 'Bearer ' + ls.get('gh_token'), 'X-GitHub-Api-Version': '2022-11-28',
+      Accept: cru ? 'application/vnd.github.raw' : 'application/vnd.github+json', ...(opt.headers || {})}});
+  } catch { throw Object.assign(new Error('Sem internet'), {offline: true}); }
+  if (res.status === 404 && !opt.method) return null;
+  if (!res.ok){
+    let m = ''; try { m = (await res.json()).message || ''; } catch {}
+    const e = new Error(res.status === 401 ? 'Chave do GitHub inválida ou vencida' : res.status === 403 || res.status === 404 ? 'A chave do GitHub não tem acesso ao repositório ' + repoPadrao() : 'GitHub: ' + (m || res.status));
+    e.status = res.status; throw e;
+  }
+  return res;
+}
+
+let syncRodando = false, syncDeNovo = false, syncT;
+function agendarSync(){ if (!ghPronto()) return; clearTimeout(syncT); syncT = setTimeout(sincronizar, 1500); }
+function mostrarSync(txt, erro){ const el = $('#sync'); el.textContent = txt; el.classList.toggle('err', !!erro); }
+
+function mesclar(a, b){
+  const apagados = {...a.apagados};
+  for (const [k, v] of Object.entries(b.apagados || {})) apagados[k] = Math.max(apagados[k] || 0, v);
+  const out = {apagados};
+  for (const st of SYNC){
+    const m = new Map();
+    for (const x of [...(a[st] || []), ...(b[st] || [])]){ const y = m.get(x.id); if (!y || (x.atualizado || 0) > (y.atualizado || 0)) m.set(x.id, x); }
+    out[st] = [...m.values()].filter(x => !(apagados[x.id] >= (x.atualizado || 0))).sort((x, y) => x.id.localeCompare(y.id));
+  }
+  return out;
+}
+
+async function sincronizar(){
+  if (!ghPronto()){ mostrarSync(''); return; }
+  if (syncRodando){ syncDeNovo = true; return; }
+  syncRodando = true; mostrarSync('☁ sincronizando…');
+  try {
+    // 1. sobe os áudios que ainda não estão na nuvem
+    for (const r of await all('reunioes')){
+      if (r.audioNaNuvem) continue;
+      const blob = await get('audios', r.id); if (!blob) continue;
+      if (!r.audio) r.audio = `audios/${r.id}.${extensao(blob.type)}`;
+      mostrarSync('☁ enviando áudio…');
+      try {
+        await gh(r.audio, {method: 'PUT', body: JSON.stringify({message: 'áudio ' + r.dia, content: bytesB64(new Uint8Array(await blob.arrayBuffer()))})});
+      } catch (e) { if (e.status !== 422) throw e; } // 422 = já existe
+      r.audioNaNuvem = true; await put('reunioes', r); clearTimeout(syncT);
+    }
+    // 2. junta o que está aqui com o que está na nuvem e grava nos dois lados
+    for (let tentativa = 0; tentativa < 3; tentativa++){
+      const res = await gh('dados.json');
+      let remoto = {apagados: {}}, sha;
+      if (res){
+        const j = await res.json(); sha = j.sha;
+        const texto = j.content ? b64Txt(j.content) : await (await gh('dados.json', {}, true)).text();
+        remoto = JSON.parse(texto || '{}');
+      }
+      const local = {apagados: (await get('meta', 'apagados')) || {}};
+      for (const st of SYNC) local[st] = await all(st);
+      const junto = mesclar(local, remoto);
+      // grava aqui
+      await putRaw('meta', junto.apagados, 'apagados');
+      for (const st of SYNC){
+        const ids = new Set(junto[st].map(x => x.id));
+        for (const x of local[st]) if (!ids.has(x.id)){ await delRaw(st, x.id); if (st === 'reunioes') await delRaw('audios', x.id); }
+        const porId = new Map(local[st].map(x => [x.id, x]));
+        for (const x of junto[st]){ const y = porId.get(x.id); if (!y || y.atualizado !== x.atualizado) await putRaw(st, x); }
+      }
+      // reuniões apagadas em outro aparelho: tira o áudio da nuvem também
+      for (const id of Object.keys(junto.apagados)) if (id[0] === 'r' && !remoto.apagados?.[id]){
+        const r = (remoto.reunioes || []).find(r => r.id === id);
+        if (r?.audioNaNuvem && r.audio){ try { const f = await (await gh(r.audio))?.json(); if (f) await gh(r.audio, {method: 'DELETE', body: JSON.stringify({message: 'apaga áudio', sha: f.sha})}); } catch {} }
+      }
+      // grava na nuvem, se mudou
+      const novo = JSON.stringify({versao: 1, ...junto});
+      const antigo = JSON.stringify({versao: 1, ...mesclar({apagados: {}}, remoto)});
+      if (novo !== antigo){
+        try {
+          await gh('dados.json', {method: 'PUT', body: JSON.stringify({message: 'agenda ' + new Date().toLocaleString('pt-BR'), content: txtB64(novo), ...(sha ? {sha} : {})})});
+        } catch (e) { if (e.status === 409 || e.status === 422) continue; throw e; } // outro aparelho gravou antes: tenta de novo
+      }
+      break;
+    }
+    reunioes = (await all('reunioes')).sort((a,b) => b.inicio - a.inicio);
+    notas = (await all('anotacoes')).sort((a,b) => b.dia.localeCompare(a.dia) || b.criada - a.criada);
+    contas = await all('contas');
+    // não redesenha enquanto a pessoa digita, ouve um áudio ou está nas configurações
+    const ocupado = document.activeElement?.matches?.('textarea,input:not([type=checkbox])') ||
+      [...document.querySelectorAll('audio')].some(a => !a.paused) || $('#dlgConfig').open;
+    if (!ocupado) render();
+    mostrarSync('☁ sincronizado ' + new Date().toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'}));
+  } catch (e) {
+    mostrarSync(e.offline ? '☁ sem internet' : '☁ ' + e.message, true);
+  }
+  syncRodando = false;
+  if (syncDeNovo){ syncDeNovo = false; agendarSync(); }
+}
+
+/* áudio: daqui, ou baixa da nuvem */
+async function obterAudio(r){
+  let blob = await get('audios', r.id);
+  if (blob || !r.audioNaNuvem || !ghPronto()) return blob;
+  try {
+    const res = await gh(r.audio, {}, true); if (!res) return null;
+    blob = new Blob([await res.arrayBuffer()], {type: r.tipo || 'audio/webm'});
+    await putRaw('audios', blob, r.id);
+  } catch { return null; }
+  return blob;
+}
+
+/* conectar outro aparelho: link com as chaves dentro, mostrado como QR code */
+function linkConfig(){
+  const d = {g: $('#cfgChave').value.trim(), m: $('#cfgModelo').value, t: $('#cfgToken').value.trim(), r: $('#cfgRepo').value.trim()};
+  return location.origin + location.pathname + '#cfg=' + encodeURIComponent(txtB64(JSON.stringify(d)));
+}
+$('#btnConectar').onclick = () => {
+  const box = $('#boxQr'), q = $('#qr'); q.innerHTML = '';
+  if (location.protocol === 'file:'){ cfgMsg('Abra o app pelo link do GitHub (não pelo arquivo) para conectar o celular.', true); return; }
+  try { new QRCode(q, {text: linkConfig(), width: 260, height: 260, correctLevel: QRCode.CorrectLevel.L}); box.hidden = false; }
+  catch { cfgMsg('Não consegui gerar o QR code.', true); }
+};
+function cfgMsg(t, erro){ const m = $('#cfgMsg'); m.hidden = false; m.textContent = t; m.style.color = erro ? 'var(--acc)' : 'var(--ok)'; }
+$('#btnTestar').onclick = async () => {
+  const velho = [ls.get('gh_token'), ls.get('gh_repo')];
+  ls.set('gh_token', $('#cfgToken').value.trim()); ls.set('gh_repo', $('#cfgRepo').value.trim());
+  cfgMsg('Testando…');
+  try { await gh(''); cfgMsg('Conectado ao repositório ' + repoPadrao() + '.'); }
+  catch (e) { cfgMsg(e.message, true); ls.set('gh_token', velho[0] || ''); ls.set('gh_repo', velho[1] || ''); }
+};
+(() => {
+  const dono = (location.hostname.match(/^([^.]+)\.github\.io$/i) || [])[1];
+  $('#linkToken').href = 'https://github.com/settings/personal-access-tokens/new?name=Minha%20Agenda&description=Sincroniza%20o%20app%20Minha%20Agenda&expires_in=none&contents=write' + (dono ? '&target_name=' + dono : '');
+})();
+/* chegou pelo QR code: guarda as chaves e limpa o endereço */
+(() => {
+  const m = location.hash.match(/^#cfg=(.+)$/); if (!m) return;
+  try {
+    const d = JSON.parse(b64Txt(decodeURIComponent(m[1])));
+    if (d.g) ls.set('gemini_chave', d.g); if (d.m) ls.set('gemini_modelo', d.m);
+    if (d.t) ls.set('gh_token', d.t); if (d.r) ls.set('gh_repo', d.r);
+  } catch {}
+  history.replaceState(null, '', location.pathname);
+})();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') agendarSync(); });
+setInterval(() => { if (document.visibilityState === 'visible' && !rec?.state?.match?.(/recording/)) sincronizar(); }, 60000);
+
+/* reuniões que ficaram "transcrevendo" quando a página fechou */
+carregar().then(async () => {
+  for (const r of reunioes.filter(r => r.status === 'transcrevendo')){ r.status = 'nova'; await putRaw('reunioes', r); }
+  render(); sincronizar();
+});
+}
+</script>
+</body>
+</html>
