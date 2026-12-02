@@ -251,7 +251,8 @@ dialog::backdrop{background:#0008}
       <select id="cfgModelo">
         <option value="gemini-flash-latest">Gemini Flash (rápido, recomendado)</option>
         <option value="gemini-3.8-flash">Gemini 3.8 Flash (mais novo)</option>
-        <option value="gemini-pro-latest">Gemini Pro (mais caprichado, mais lento)</option>
+        <option value="gemini-flash-lite-latest">Gemini Flash Lite (mais cota grátis por dia)</option>
+        <option value="gemini-pro-latest">Gemini Pro (só funciona com plano pago)</option>
       </select>
     </label>
     <label>Seu WhatsApp (com DDD)
@@ -495,7 +496,7 @@ async function renderReuniao(){
     <input id="tituloR" value="${esc(r.titulo || '')}" placeholder="Nome da reunião" style="font:600 20px 'Inter Tight',sans-serif">
     <p class="muted" style="margin:0">${esc(data)} · ${fmtDur(r.duracao || 0)}${r.participantes?.length ? ' · ' + esc(r.participantes.join(', ')) : ''}</p>
     ${audioUrl ? `<audio controls src="${audioUrl}"></audio>` : '<p class="muted">Áudio não disponível.</p>'}
-    ${r.erro ? `<div class="msg err">${esc(r.erro)}</div>` : ''}
+    ${r.erro ? `<div class="msg err">${esc(r.erro)}${r.erroDetalhe ? `<details style="margin-top:6px"><summary>ver detalhes</summary><div style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;margin-top:6px">${esc(r.erroDetalhe)}</div></details>` : ''}</div>` : ''}
     ${r.status === 'pronta' ? `<div class="zap">
       <a class="wa" target="_blank" rel="noopener" href="${linkZap(r, ls.get('zap_numero'))}">Enviar no WhatsApp${ls.get('zap_numero') ? ' (pra mim)' : ''}</a>
       ${ls.get('zap_numero') ? `<a class="wa2" target="_blank" rel="noopener" href="${linkZap(r, '')}">Enviar pra outra pessoa</a>` : ''}
@@ -788,28 +789,42 @@ async function gfetch(url, opt){
   catch (e) { throw new Error(e.name === 'TimeoutError' || e.name === 'AbortError' ? 'O Gemini demorou demais para responder (timeout).' : 'Não consegui falar com o Gemini. Veja se está com internet e confira a chave em Configurar.'); }
   if (!res.ok){
     let m = res.status + ''; try { m = (await res.json()).error?.message || m; } catch {}
-    if (res.status === 400 && /API key/i.test(m)) m = 'A chave do Gemini não foi aceita. Confira em Configurar.';
-    if (res.status === 429) m = 'Limite do Gemini atingido por agora. Tente de novo mais tarde. (' + m + ')';
-    throw new Error(m);
+    const bruto = m;
+    if ((res.status === 400 || res.status === 403) && /API key|permission|unauthenticated/i.test(m)) m = 'A chave do Gemini não foi aceita. Confira em Configurar.';
+    if (res.status === 429) m = /limit: 0\b/.test(m) ? 'Este modelo não tem cota grátis nesta chave.' : 'Cota grátis atingida por agora.';
+    throw Object.assign(new Error(m), {status: res.status, bruto});
   }
   return res;
 }
 /* chama o Gemini; se o modelo estiver sobrecarregado ou aposentado, tenta outro */
+/* chama o Gemini; se um modelo estiver sem cota, sobrecarregado ou aposentado, tenta o próximo.
+   O Pro só entra se a pessoa escolher (no plano grátis ele tem cota zero). */
+const MODELOS_GRATIS = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-flash-lite-latest', 'gemini-3.5-flash-lite'];
 async function gemini(parts, generationConfig = {}, segundos = 90){
   const chave = ls.get('gemini_chave');
   const preferido = ls.get('gemini_modelo') || 'gemini-flash-latest';
-  const modelos = [preferido, ...['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-pro-latest'].filter(m => m !== preferido)];
+  const modelos = [preferido, ...MODELOS_GRATIS.filter(m => m !== preferido)];
   const corpo = JSON.stringify({contents: [{role: 'user', parts}], generationConfig});
-  for (let i = 0; i < modelos.length; i++){
+  const erros = [];
+  for (const modelo of modelos){
     try {
-      const res = await gfetch(`${API}/v1beta/models/${modelos[i]}:generateContent`, {method: 'POST',
+      const res = await gfetch(`${API}/v1beta/models/${modelo}:generateContent`, {method: 'POST',
         headers: {'x-goog-api-key': chave, 'Content-Type': 'application/json'}, body: corpo, signal: AbortSignal.timeout(segundos * 1000)});
       return await res.json();
     } catch (e) {
-      if (i >= modelos.length - 1 || !/demand|overload|unavailable|no longer|not found|timeout|503|500|Limite/i.test(e.message)) throw e;
+      erros.push({modelo, status: e.status, msg: e.message, bruto: e.bruto});
+      if (/chave do Gemini não foi aceita|internet/.test(e.message)) break;  // trocar de modelo não resolve
+      if (e.status === 429) continue;
+      if (!/demand|overload|unavailable|no longer|not found|timeout|503|500/i.test(e.message + ' ' + (e.bruto || ''))) break;
       await new Promise(ok => setTimeout(ok, 2000));
     }
   }
+  const soCota = erros.length && erros.every(e => e.status === 429);
+  const err = new Error(soCota
+    ? 'A cota grátis do Gemini desta chave acabou por agora. Ela volta sozinha: espere alguns minutos e toque em "Transcrever com Gemini" de novo. Se continuar, a cota do dia acabou e renova amanhã.'
+    : erros[0].msg);
+  err.detalhes = erros.map(e => `${e.modelo}: ${e.msg}${e.bruto && e.bruto !== e.msg ? ' (' + String(e.bruto).slice(0, 300) + ')' : ''}`).join('\n');
+  throw err;
 }
 async function enviarArquivo(blob, chave){
   const tipo = (blob.type || 'audio/webm').split(';')[0];
@@ -834,7 +849,7 @@ async function transcrever(id){
   if (!chave){ $('#dlgConfig').showModal(); return; }
   const r = reunioes.find(x => x.id === id); if (!r) return;
   const blob = await obterAudio(r); if (!blob){ r.erro = 'O áudio desta reunião não está neste aparelho nem na nuvem.'; render(); return; }
-  r.status = 'transcrevendo'; r.erro = ''; await put('reunioes', r); render();
+  r.status = 'transcrevendo'; r.erro = ''; r.erroDetalhe = ''; await put('reunioes', r); render();
   try {
     const parte = blob.size < 14e6
       ? {inline_data: {mime_type: (blob.type || 'audio/webm').split(';')[0], data: await b64(blob)}}
@@ -846,7 +861,7 @@ async function transcrever(id){
     Object.assign(r, {status: 'pronta', resumo: o.resumo || '', transcricao: o.transcricao || '', decisoes: o.decisoes || [],
       tarefas: o.tarefas || [], participantes: o.participantes || [], titulo: r.titulo || o.titulo || 'Reunião'});
   } catch (e) {
-    r.status = 'nova'; r.erro = 'Não deu para transcrever: ' + (e.message || e);
+    r.status = 'nova'; r.erro = 'Não deu para transcrever. ' + (e.message || e); r.erroDetalhe = e.detalhes || '';
   }
   await put('reunioes', r);
   if (abertaId === id) abaSel = 'resumo';
