@@ -70,6 +70,7 @@ nav.main button.on{background:linear-gradient(135deg,#ecd29a,#c9a35b);color:var(
 .meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc2),var(--acc));transition:width .08s}
 .pc{width:100%;background:var(--card2);border-color:var(--fio)}
 .pc small{display:block;color:var(--muted);font-size:13px}
+.micon small{color:var(--acc-ink)}
 /* calendário */
 .cal-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 .cal-h button{min-width:44px}
@@ -226,6 +227,8 @@ dialog::backdrop{background:#0008}
 
     <section class="card">
       <h3 style="margin-bottom:12px">Nova conta</h3>
+      <button type="button" id="cMic" class="pc">🎤 Falar a conta<small>Ex.: “aluguel todo dia 10, 475” ou “luz dia 15, 180 e internet dia 20, 99,90”</small></button>
+      <div id="cVoz" class="stack" hidden></div>
       <form id="formConta" class="form-c">
         <label class="nome">Nome<input id="cNome" required placeholder="Ex.: Luz, aluguel, cartão"></label>
         <label>Valor (R$)<input id="cValor" required inputmode="decimal" placeholder="0,00"></label>
@@ -728,6 +731,61 @@ $('#nMic').onclick = async () => {
   };
   nRec.start(); $('#nMic').classList.add('micon'); $('#nMic').textContent = '■ Parar';
   info.hidden = false; info.textContent = 'Fale agora. Clique em Parar quando terminar.';
+};
+
+/* ---------- contas por voz ---------- */
+let cRec;
+const SCHEMA_CONTAS = {type: 'OBJECT', properties: {ouvido: {type: 'STRING'}, contas: {type: 'ARRAY', items: {type: 'OBJECT', properties: {
+  nome: {type: 'STRING'}, valor: {type: 'NUMBER'}, dia: {type: 'INTEGER'}, data: {type: 'STRING'}, mensal: {type: 'BOOLEAN'}}, required: ['nome', 'valor', 'mensal']}}}, required: ['ouvido', 'contas']};
+function vencDe(o){
+  if (o.data && /^\d{4}-\d{2}-\d{2}$/.test(o.data)) return o.data;
+  const d = Math.min(31, Math.max(1, o.dia || new Date().getDate())), h = new Date();
+  // dia que já passou neste mês: começa no mês que vem
+  let y = h.getFullYear(), m = h.getMonth() + (d < h.getDate() ? 1 : 0); if (m > 11){ m = 0; y++; }
+  return `${y}-${pad(m + 1)}-${pad(Math.min(d, new Date(y, m + 1, 0).getDate()))}`;
+}
+function mostrarContasVoz(ouvido, lista){
+  const box = $('#cVoz'); box.hidden = false;
+  if (!lista.length){ box.innerHTML = `<div class="msg err">Não entendi nenhuma conta em “${esc(ouvido)}”. Tente de novo falando nome, dia e valor.</div>`; return; }
+  box.innerHTML = `<p class="muted" style="margin:0">Ouvi: “${esc(ouvido)}”</p>` + lista.map((c, i) => `<div class="conta"><input type="checkbox" data-v="${i}" checked aria-label="Incluir">
+    <div><b>${esc(c.nome)}</b><br><span class="muted">${reais(c.valor)} · ${c.mensal ? 'todo dia ' + Number(c.venc.slice(8)) : 'vence ' + br(c.venc)}</span></div></div>`).join('') +
+    `<div class="row"><button class="pri" id="cVozOk">Adicionar ${lista.length > 1 ? 'contas' : 'conta'}</button><button id="cVozNao">Cancelar</button></div>`;
+  box.scrollIntoView({behavior: 'smooth', block: 'center'});
+  $('#cVozNao').onclick = () => { box.hidden = true; };
+  $('#cVozOk').onclick = async () => {
+    const sel = lista.filter((_, i) => box.querySelector(`[data-v="${i}"]`).checked);
+    for (const c of sel){ await put('contas', c); contas.push(c); }
+    box.hidden = true; if (sel.length) cMes = mesDe(sel[0].venc); render();
+  };
+}
+$('#cMic').onclick = async () => {
+  const box = $('#cVoz'), b = $('#cMic');
+  if (cRec && cRec.state === 'recording'){ cRec.stop(); return; }
+  if (!ls.get('gemini_chave')){ $('#dlgConfig').showModal(); return; }
+  let st; try { st = await navigator.mediaDevices.getUserMedia({audio: true}); } catch { box.hidden = false; box.innerHTML = '<div class="msg err">Não consegui usar o microfone.</div>'; return; }
+  const mime = tipos.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+  cRec = new MediaRecorder(st, mime ? {mimeType: mime} : {}); const pd = [];
+  cRec.ondataavailable = e => e.data.size && pd.push(e.data);
+  cRec.onstop = async () => {
+    st.getTracks().forEach(t => t.stop());
+    b.classList.remove('micon'); b.innerHTML = '🎤 Falar a conta<small>Ex.: “aluguel todo dia 10, 475” ou “luz dia 15, 180 e internet dia 20, 99,90”</small>';
+    box.hidden = false; box.innerHTML = '<p class="muted" style="margin:0"><span class="spin"></span>Entendendo…</p>';
+    try {
+      const blob = new Blob(pd, {type: cRec.mimeType || 'audio/webm'});
+      const j = await gemini([{inline_data: {mime_type: blob.type.split(';')[0], data: await b64(blob)}}, {text:
+        `Hoje é ${hoje()}. A pessoa está falando contas a pagar para anotar (em português do Brasil). Em "ouvido", escreva o que ela disse.
+Em "contas", liste cada conta: nome curto com inicial maiúscula (ex.: Aluguel, Luz, Cartão Nubank); valor em reais como número (ex.: "475" = 475, "99 e 90" ou "99,90" = 99.9, "mil e duzentos" = 1200);
+mensal = true se ela disser "todo mês", "todo dia X", "mensal" ou se for claramente uma conta fixa como aluguel, luz, água, internet, condomínio;
+dia = dia do vencimento (1 a 31) quando for mensal ou quando só disser o dia; data = AAAA-MM-DD apenas quando ela disser um mês ou data específica de uma conta única. Se não entender nenhuma conta, deixe a lista vazia.`}],
+        {responseMimeType: 'application/json', responseSchema: SCHEMA_CONTAS});
+      const o = JSON.parse((j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join(''));
+      const lista = (o.contas || []).filter(c => c.nome && c.valor > 0).map(c => ({id: uid('c'), nome: c.nome.trim(), valor: Math.round(c.valor * 100),
+        venc: vencDe(c), mensal: !!c.mensal, pagas: {}, criada: Date.now()}));
+      mostrarContasVoz(o.ouvido || '', lista);
+    } catch (e) { box.innerHTML = `<div class="msg err">Não deu para entender: ${esc(e.message || String(e))}</div>`; }
+  };
+  cRec.start(); b.classList.add('micon'); b.innerHTML = '■ Parar<small>Fale a conta agora e toque em Parar</small>';
+  box.hidden = false; box.innerHTML = '<p class="muted" style="margin:0">Ouvindo… fale nome, dia e valor.</p>';
 };
 
 /* ---------- busca ---------- */
