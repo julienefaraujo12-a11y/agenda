@@ -299,7 +299,12 @@ const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','ag
 const SEMANA = ['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
 const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 /* chaves: pesca só a chave de verdade do que foi colado (sem espaço, quebra de linha, aspas ou texto junto) */
-const pescaGemini = v => (String(v || '').match(/AIza[0-9A-Za-z_-]{30,}/) || [''])[0];
+const pescaGemini = v => {
+  const t = String(v || '');
+  const m = t.match(/AIza[0-9A-Za-z_-]{30,}/); if (m) return m[0];
+  // outros formatos: o maior pedaço sem espaço, aspas ou acento, com 30+ caracteres
+  return (t.match(/[0-9A-Za-z_.\-]{30,}/g) || []).sort((a, b) => b.length - a.length)[0] || '';
+};
 const pescaGithub = v => (String(v || '').match(/(github_pat_|gh[pousr]_)[0-9A-Za-z_]{20,}/) || [''])[0];
 const ls = { get(k){ let v; try { v = localStorage.getItem(k); } catch { return null; }
     if (v && k === 'gemini_chave') return pescaGemini(v);
@@ -852,7 +857,7 @@ async function transcrever(id){
 $('#btnConfig').onclick = () => { $('#cfgToken').value = ls.get('gh_token') || ''; $('#cfgRepo').value = repoPadrao(); $('#boxQr').hidden = true; $('#cfgMsg').hidden = true; $('#cfgZap').value = ls.get('zap_numero') || ''; $('#cfgChave').value = ls.get('gemini_chave') || ''; $('#cfgModelo').value = ls.get('gemini_modelo') || 'gemini-flash-latest'; $('#dlgConfig').showModal(); };
 $('#formConfig').onsubmit = e => {
   const g = $('#cfgChave').value.trim(), t = $('#cfgToken').value.trim();
-  if (g && !pescaGemini(g)){ e.preventDefault(); cfgMsg('A chave do Gemini não parece certa: ela começa com AIza e tem uns 39 caracteres. Cole de novo.', true); $('#cfgChave').focus(); return; }
+  if (g && !pescaGemini(g)){ e.preventDefault(); cfgMsg('Não achei uma chave no que foi colado. A chave é um código comprido, com 30 ou mais letras e números, sem espaços. Cole de novo.', true); $('#cfgChave').focus(); return; }
   if (t && !pescaGithub(t)){ e.preventDefault(); cfgMsg('A chave do GitHub não parece certa: ela começa com github_pat_. Se ainda não criou, deixe esse campo vazio.', true); $('#cfgToken').focus(); return; }
   $('#cfgChave').value = pescaGemini(g); $('#cfgToken').value = pescaGithub(t);
   ls.set('zap_numero', $('#cfgZap').value.trim()); ls.set('gemini_chave', pescaGemini(g)); ls.set('gemini_modelo', $('#cfgModelo').value);
