@@ -1,4 +1,4 @@
-# Minha Agenda
+# Agenda
 
 App pessoal com **Reuniões** (grava e transcreve com o Gemini), **Contas** do mês e **Anotações** por data.
 Funciona no celular e no notebook, com os dados sincronizados.
