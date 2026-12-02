@@ -298,7 +298,13 @@ const reais = c => (c / 100).toLocaleString('pt-BR', {style: 'currency', currenc
 const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const SEMANA = ['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
 const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const ls = { get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch {} } };
+/* chaves: pesca só a chave de verdade do que foi colado (sem espaço, quebra de linha, aspas ou texto junto) */
+const pescaGemini = v => (String(v || '').match(/AIza[0-9A-Za-z_-]{30,}/) || [''])[0];
+const pescaGithub = v => (String(v || '').match(/(github_pat_|gh[pousr]_)[0-9A-Za-z_]{20,}/) || [''])[0];
+const ls = { get(k){ let v; try { v = localStorage.getItem(k); } catch { return null; }
+    if (v && k === 'gemini_chave') return pescaGemini(v);
+    if (v && k === 'gh_token') return pescaGithub(v);
+    return v; }, set(k,v){ try { localStorage.setItem(k,v); } catch {} } };
 const hoje = () => ymd(new Date());
 const mesDe = k => k.slice(0, 7);
 
@@ -774,7 +780,7 @@ const SCHEMA = {type: 'OBJECT', properties: {
 async function gfetch(url, opt){
   let res;
   try { res = await fetch(url, opt); }
-  catch (e) { throw new Error(e.name === 'TimeoutError' || e.name === 'AbortError' ? 'O Gemini demorou demais para responder (timeout).' : 'Sem conexão com o Gemini. Verifique a internet.'); }
+  catch (e) { throw new Error(e.name === 'TimeoutError' || e.name === 'AbortError' ? 'O Gemini demorou demais para responder (timeout).' : 'Não consegui falar com o Gemini. Veja se está com internet e confira a chave em Configurar.'); }
   if (!res.ok){
     let m = res.status + ''; try { m = (await res.json()).error?.message || m; } catch {}
     if (res.status === 400 && /API key/i.test(m)) m = 'A chave do Gemini não foi aceita. Confira em Configurar.';
@@ -844,7 +850,12 @@ async function transcrever(id){
 
 /* ---------- configurar / backup ---------- */
 $('#btnConfig').onclick = () => { $('#cfgToken').value = ls.get('gh_token') || ''; $('#cfgRepo').value = repoPadrao(); $('#boxQr').hidden = true; $('#cfgMsg').hidden = true; $('#cfgZap').value = ls.get('zap_numero') || ''; $('#cfgChave').value = ls.get('gemini_chave') || ''; $('#cfgModelo').value = ls.get('gemini_modelo') || 'gemini-flash-latest'; $('#dlgConfig').showModal(); };
-$('#formConfig').onsubmit = () => { ls.set('zap_numero', $('#cfgZap').value.trim()); ls.set('gemini_chave', $('#cfgChave').value.trim()); ls.set('gemini_modelo', $('#cfgModelo').value);
+$('#formConfig').onsubmit = e => {
+  const g = $('#cfgChave').value.trim(), t = $('#cfgToken').value.trim();
+  if (g && !pescaGemini(g)){ e.preventDefault(); cfgMsg('A chave do Gemini não parece certa: ela começa com AIza e tem uns 39 caracteres. Cole de novo.', true); $('#cfgChave').focus(); return; }
+  if (t && !pescaGithub(t)){ e.preventDefault(); cfgMsg('A chave do GitHub não parece certa: ela começa com github_pat_. Se ainda não criou, deixe esse campo vazio.', true); $('#cfgToken').focus(); return; }
+  $('#cfgChave').value = pescaGemini(g); $('#cfgToken').value = pescaGithub(t);
+  ls.set('zap_numero', $('#cfgZap').value.trim()); ls.set('gemini_chave', pescaGemini(g)); ls.set('gemini_modelo', $('#cfgModelo').value);
   ls.set('gh_token', $('#cfgToken').value.trim()); ls.set('gh_repo', $('#cfgRepo').value.trim()); render(); sincronizar(); };
 $('#btnBackup').onclick = async () => {
   const rs = await Promise.all((await all('reunioes')).map(async r => { const a = await get('audios', r.id); return {...r, audioDados: a ? {tipo: a.type, dados: await b64(a)} : null}; }));
