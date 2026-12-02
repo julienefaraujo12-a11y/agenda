@@ -116,6 +116,10 @@ dialog::backdrop{background:#0008}
 .nota p{margin:0 0 6px;white-space:pre-wrap;overflow-wrap:anywhere}
 .micon{background:var(--acc);border-color:var(--acc);color:#fff;animation:pulse2 1.2s infinite}
 @keyframes pulse2{50%{opacity:.7}}
+.zap{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px;border-radius:12px;background:light-dark(#e7f8ee,#163024)}
+.zap a,.zap button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 16px;border-radius:10px;font-weight:600;text-decoration:none}
+.zap a.wa{background:#1fa855;color:#fff;border:1px solid #1fa855}
+.zap a.wa2,.zap button{background:var(--card);color:var(--ink);border:1px solid var(--line)}
 .sync{font-size:13px;color:var(--muted);white-space:nowrap}
 .sync.err{color:var(--acc)}
 #qr{display:flex;justify-content:center;padding:12px;background:#fff;border-radius:12px}
@@ -250,6 +254,10 @@ dialog::backdrop{background:#0008}
         <option value="gemini-pro-latest">Gemini Pro (mais caprichado, mais lento)</option>
       </select>
     </label>
+    <label>Seu WhatsApp (com DDD)
+      <input id="cfgZap" inputmode="tel" autocomplete="tel" placeholder="(41) 99999-9999">
+    </label>
+    <p class="muted" style="margin:0">Para o botão "Enviar no WhatsApp" abrir direto na conversa com você mesma. Fica salvo só neste aparelho.</p>
     <h3 style="margin-top:20px">Sincronizar celular e notebook</h3>
     <label>Chave de acesso do GitHub
       <input id="cfgToken" type="password" autocomplete="off" placeholder="github_pat_…">
@@ -477,6 +485,11 @@ async function renderReuniao(){
     <p class="muted" style="margin:0">${esc(data)} · ${fmtDur(r.duracao || 0)}${r.participantes?.length ? ' · ' + esc(r.participantes.join(', ')) : ''}</p>
     ${audioUrl ? `<audio controls src="${audioUrl}"></audio>` : '<p class="muted">Áudio não disponível.</p>'}
     ${r.erro ? `<div class="msg err">${esc(r.erro)}</div>` : ''}
+    ${r.status === 'pronta' ? `<div class="zap">
+      <a class="wa" target="_blank" rel="noopener" href="${linkZap(r, ls.get('zap_numero'))}">Enviar no WhatsApp${ls.get('zap_numero') ? ' (pra mim)' : ''}</a>
+      ${ls.get('zap_numero') ? `<a class="wa2" target="_blank" rel="noopener" href="${linkZap(r, '')}">Enviar pra outra pessoa</a>` : ''}
+      ${navigator.canShare?.({files: [new File([''], 'a.txt', {type: 'text/plain'})]}) ? '<button type="button" id="btnShareArq">Mandar com a transcrição (arquivo)</button>' : ''}
+    </div>` : ''}
     <div class="tabs">${tabs.map(([k,t]) => `<button data-sub="${k}" class="${k === abaSel ? 'on' : ''}">${t}</button>`).join('')}</div>
     <div>${corpo}</div>`;
   $('#voltar').onclick = () => { abertaId = null; render(); };
@@ -484,6 +497,9 @@ async function renderReuniao(){
   $('#tituloR').onchange = async e => { r.titulo = e.target.value.trim(); await put('reunioes', r); };
   $('#btnTrans') && ($('#btnTrans').onclick = () => transcrever(r.id));
   $('#btnExport').onclick = () => exportar(r);
+  $('#btnShareArq') && ($('#btnShareArq').onclick = async () => {
+    try { await navigator.share({title: r.titulo || 'Reunião', text: relatorioZap(r), files: [new File([textoCompleto(r)], nomeArquivo(r), {type: 'text/plain'})]}); } catch {}
+  });
   confirmar($('#btnApagar'), 'Apagar', () => apagarReuniao(r.id));
   const nr = $('#notaReuniao');
   if (nr){ let t; nr.oninput = () => { clearTimeout(t); $('#notaRSalva').textContent = 'salvando…';
@@ -513,12 +529,30 @@ async function apagarReuniao(id){
   await del('reunioes', id); await del('audios', id);
   reunioes = reunioes.filter(r => r.id !== id); abertaId = null; render();
 }
-function exportar(r){
-  const t = [r.titulo || 'Reunião', new Date(r.inicio).toLocaleString('pt-BR'), '',
+/* relatório pra WhatsApp: negrito com *asteriscos* */
+function relatorioZap(r){
+  const quando = new Date(r.inicio).toLocaleString('pt-BR', {dateStyle: 'short', timeStyle: 'short'});
+  const lista = a => (a || []).map(x => '• ' + x).join('\n');
+  return [`📋 *${r.titulo || 'Reunião'}*`, `📅 ${quando} · ${fmtDur(r.duracao || 0)}`, '',
+    '*Resumo*', r.resumo || '-',
+    ...(r.decisoes?.length ? ['', '*✅ Decisões*', lista(r.decisoes)] : []),
+    ...(r.tarefas?.length ? ['', '*📌 Tarefas e próximos passos*', lista(r.tarefas)] : []),
+    ...(r.notas?.trim() ? ['', '*📝 Minhas anotações*', r.notas.trim()] : [])].join('\n');
+}
+function numeroZap(n){ n = String(n || '').replace(/\D/g, ''); return n.length === 10 || n.length === 11 ? '55' + n : n; }
+function linkZap(r, numero){
+  let t = relatorioZap(r); if (t.length > 3500) t = t.slice(0, 3480) + '…';
+  return `https://wa.me/${numeroZap(numero)}?text=${encodeURIComponent(t)}`;
+}
+const nomeArquivo = r => `${r.dia} ${(r.titulo || 'reuniao').replace(/[\\/:*?"<>|]/g, '')}.txt`;
+function textoCompleto(r){
+  return [r.titulo || 'Reunião', new Date(r.inicio).toLocaleString('pt-BR'), '',
     'RESUMO', r.resumo || '-', '', 'DECISÕES', ...(r.decisoes || []).map(x => '- ' + x), '',
     'TAREFAS', ...(r.tarefas || []).map(x => '- ' + x), '', 'MINHAS ANOTAÇÕES', r.notas || '-', '',
     'TRANSCRIÇÃO', r.transcricao || '-'].join('\n');
-  baixar(new Blob([t], {type:'text/plain;charset=utf-8'}), `${r.dia} ${(r.titulo || 'reuniao').replace(/[\\/:*?"<>|]/g, '')}.txt`);
+}
+function exportar(r){
+  baixar(new Blob([textoCompleto(r)], {type:'text/plain;charset=utf-8'}), nomeArquivo(r));
 }
 function baixar(blob, nome){
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome;
@@ -809,8 +843,8 @@ async function transcrever(id){
 }
 
 /* ---------- configurar / backup ---------- */
-$('#btnConfig').onclick = () => { $('#cfgToken').value = ls.get('gh_token') || ''; $('#cfgRepo').value = repoPadrao(); $('#boxQr').hidden = true; $('#cfgMsg').hidden = true; $('#cfgChave').value = ls.get('gemini_chave') || ''; $('#cfgModelo').value = ls.get('gemini_modelo') || 'gemini-flash-latest'; $('#dlgConfig').showModal(); };
-$('#formConfig').onsubmit = () => { ls.set('gemini_chave', $('#cfgChave').value.trim()); ls.set('gemini_modelo', $('#cfgModelo').value);
+$('#btnConfig').onclick = () => { $('#cfgToken').value = ls.get('gh_token') || ''; $('#cfgRepo').value = repoPadrao(); $('#boxQr').hidden = true; $('#cfgMsg').hidden = true; $('#cfgZap').value = ls.get('zap_numero') || ''; $('#cfgChave').value = ls.get('gemini_chave') || ''; $('#cfgModelo').value = ls.get('gemini_modelo') || 'gemini-flash-latest'; $('#dlgConfig').showModal(); };
+$('#formConfig').onsubmit = () => { ls.set('zap_numero', $('#cfgZap').value.trim()); ls.set('gemini_chave', $('#cfgChave').value.trim()); ls.set('gemini_modelo', $('#cfgModelo').value);
   ls.set('gh_token', $('#cfgToken').value.trim()); ls.set('gh_repo', $('#cfgRepo').value.trim()); render(); sincronizar(); };
 $('#btnBackup').onclick = async () => {
   const rs = await Promise.all((await all('reunioes')).map(async r => { const a = await get('audios', r.id); return {...r, audioDados: a ? {tipo: a.type, dados: await b64(a)} : null}; }));
@@ -958,7 +992,7 @@ async function obterAudio(r){
 
 /* conectar outro aparelho: link com as chaves dentro, mostrado como QR code */
 function linkConfig(){
-  const d = {g: $('#cfgChave').value.trim(), m: $('#cfgModelo').value, t: $('#cfgToken').value.trim(), r: $('#cfgRepo').value.trim()};
+  const d = {g: $('#cfgChave').value.trim(), m: $('#cfgModelo').value, t: $('#cfgToken').value.trim(), r: $('#cfgRepo').value.trim(), w: $('#cfgZap').value.trim()};
   return location.origin + location.pathname + '#cfg=' + encodeURIComponent(txtB64(JSON.stringify(d)));
 }
 $('#btnConectar').onclick = () => {
@@ -985,7 +1019,7 @@ $('#btnTestar').onclick = async () => {
   try {
     const d = JSON.parse(b64Txt(decodeURIComponent(m[1])));
     if (d.g) ls.set('gemini_chave', d.g); if (d.m) ls.set('gemini_modelo', d.m);
-    if (d.t) ls.set('gh_token', d.t); if (d.r) ls.set('gh_repo', d.r);
+    if (d.t) ls.set('gh_token', d.t); if (d.r) ls.set('gh_repo', d.r); if (d.w) ls.set('zap_numero', d.w);
   } catch {}
   history.replaceState(null, '', location.pathname);
 })();
