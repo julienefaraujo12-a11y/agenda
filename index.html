@@ -534,7 +534,7 @@ async function renderReuniao(){
       <button id="voltar">‹ Voltar</button>
       <div class="row">
         ${r.status !== 'transcrevendo' && (blob || r.origem === 'texto') ? `<button id="btnTrans" class="pri">${r.origem === 'texto' ? (r.status === 'pronta' ? 'Resumir de novo' : 'Resumir com Gemini') : r.status === 'pronta' ? 'Transcrever de novo' : 'Transcrever com Gemini'}</button>` : ''}
-        <button id="btnExport">Baixar .txt</button>
+        <button id="btnExport">Baixar PDF</button>
         <button id="btnApagar" class="del">Apagar</button>
       </div>
     </div>
@@ -545,7 +545,7 @@ async function renderReuniao(){
     ${r.status === 'pronta' ? `<div class="zap">
       <a class="wa" target="_blank" rel="noopener" href="${linkZap(r, ls.get('zap_numero'))}">Enviar no WhatsApp${ls.get('zap_numero') ? ' (pra mim)' : ''}</a>
       ${ls.get('zap_numero') ? `<a class="wa2" target="_blank" rel="noopener" href="${linkZap(r, '')}">Enviar pra outra pessoa</a>` : ''}
-      ${navigator.canShare?.({files: [new File([''], 'a.txt', {type: 'text/plain'})]}) ? '<button type="button" id="btnShareArq">Mandar com a transcrição (arquivo)</button>' : ''}
+      ${navigator.canShare?.({files: [new File([''], 'a.pdf', {type: 'application/pdf'})]}) ? '<button type="button" id="btnShareArq">Enviar PDF com a transcrição</button>' : ''}
     </div>` : ''}
     <div class="tabs">${tabs.map(([k,t]) => `<button data-sub="${k}" class="${k === abaSel ? 'on' : ''}">${t}</button>`).join('')}</div>
     <div>${corpo}</div>`;
@@ -553,9 +553,13 @@ async function renderReuniao(){
   p.querySelector('.tabs').onclick = e => { const b = e.target.closest('[data-sub]'); if (b){ abaSel = b.dataset.sub; renderReuniao(); } };
   $('#tituloR').onchange = async e => { r.titulo = e.target.value.trim(); await put('reunioes', r); };
   $('#btnTrans') && ($('#btnTrans').onclick = () => transcrever(r.id));
-  $('#btnExport').onclick = () => exportar(r);
+  carregarPdf().catch(() => {});
+  $('#btnExport').onclick = async () => { try { await carregarPdf(); baixar(pdfReuniao(r), nomeArquivo(r)); } catch { exportar(r); } };
   $('#btnShareArq') && ($('#btnShareArq').onclick = async () => {
-    try { await navigator.share({title: r.titulo || 'Reunião', text: relatorioZap(r), files: [new File([textoCompleto(r)], nomeArquivo(r), {type: 'text/plain'})]}); } catch {}
+    let arq;
+    try { await carregarPdf(); arq = new File([pdfReuniao(r)], nomeArquivo(r), {type: 'application/pdf'}); }
+    catch { arq = new File([textoCompleto(r)], nomeArquivo(r).replace(/pdf$/, 'txt'), {type: 'text/plain'}); }
+    try { await navigator.share({title: r.titulo || 'Reunião', files: [arq]}); } catch {}
   });
   confirmar($('#btnApagar'), 'Apagar', () => apagarReuniao(r.id));
   const nr = $('#notaReuniao');
@@ -601,7 +605,7 @@ function linkZap(r, numero){
   let t = relatorioZap(r); if (t.length > 3500) t = t.slice(0, 3480) + '…';
   return `https://wa.me/${numeroZap(numero)}?text=${encodeURIComponent(t)}`;
 }
-const nomeArquivo = r => `${r.dia} ${(r.titulo || 'reuniao').replace(/[\\/:*?"<>|]/g, '')}.txt`;
+const nomeArquivo = r => `${r.dia} ${(r.titulo || 'reuniao').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\u2013\u2014]/g, '-').replace(/[^\w .,()-]/g, '').trim()}.pdf`;
 function textoCompleto(r){
   return [r.titulo || 'Reunião', new Date(r.inicio).toLocaleString('pt-BR'), '',
     'RESUMO', r.resumo || '-', '', 'DECISÕES', ...(r.decisoes || []).map(x => '- ' + x), '',
@@ -609,7 +613,59 @@ function textoCompleto(r){
     'TRANSCRIÇÃO', r.transcricao || '-'].join('\n');
 }
 function exportar(r){
-  baixar(new Blob([textoCompleto(r)], {type:'text/plain;charset=utf-8'}), nomeArquivo(r));
+  baixar(new Blob([textoCompleto(r)], {type:'text/plain;charset=utf-8'}), nomeArquivo(r).replace(/pdf$/, 'txt'));
+}
+
+/* ---------- PDF da reunião ---------- */
+let pdfLib;
+function carregarPdf(){
+  return pdfLib ??= new Promise((ok, erro) => {
+    if (window.jspdf) return ok();
+    const s = document.createElement('script'); s.src = 'jspdf.min.js'; s.onload = () => ok(); s.onerror = () => { pdfLib = null; erro(new Error('sem PDF')); };
+    document.head.append(s);
+  });
+}
+function pdfReuniao(r){
+  const doc = new jspdf.jsPDF({unit: 'mm', format: 'a4'});
+  const W = 210, M = 20, L = W - 2 * M, ROSE = [176, 108, 86], OURO = [201, 163, 91], TINTA = [34, 30, 32], CINZA = [120, 112, 108];
+  // fontes padrão do PDF só têm letras latinas: tira emoji e símbolos que não existem nelas
+  const limpa = t => String(t || '').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, '-').replace(/\u2026/g, '...')
+    .replace(/[^\n\t\u0020-\u007e\u00a0-\u00ff\u2022]/g, '').replace(/ +([.,!?;:])/g, '$1').replace(/[ \t]+\n/g, '\n');
+  let y = M;
+  const novaPag = h => { if (y + h > 297 - 18){ doc.addPage(); y = M; } };
+  const txt = (t, {tam = 10.5, fonte = 'helvetica', estilo = 'normal', cor = TINTA, rec = 0, esp = 1.45, depois = 0} = {}) => {
+    doc.setFont(fonte, estilo); doc.setFontSize(tam); doc.setTextColor(...cor);
+    const lh = tam * 0.3528 * esp;
+    for (const linha of doc.splitTextToSize(limpa(t), L - rec)){ novaPag(lh); doc.text(linha, M + rec, y + lh * 0.75); y += lh; }
+    y += depois;
+  };
+  const secao = t => { y += 4; novaPag(16); txt(t, {tam: 14, fonte: 'times', estilo: 'bold', cor: ROSE, depois: 1.5}); };
+  const lista = a => a.forEach(x => { novaPag(6); doc.setFillColor(...OURO); doc.circle(M + 1.3, y + 2.6, 0.8, 'F'); txt(x, {rec: 5, depois: 1.2}); });
+  // cabeçalho
+  txt('AGENDA DA ' + nome().toUpperCase() + '  ·  RELATÓRIO DE REUNIÃO', {tam: 8, cor: ROSE, depois: 2});
+  txt(r.titulo || 'Reunião', {tam: 24, fonte: 'times', estilo: 'bold', esp: 1.2, depois: 1.5});
+  const quando = new Date(r.inicio).toLocaleString('pt-BR', {dateStyle: 'long', timeStyle: 'short'});
+  txt(quando + (r.duracao ? '  ·  ' + fmtDur(r.duracao) : ''), {tam: 10, cor: CINZA});
+  if (r.participantes?.length) txt('Participantes: ' + r.participantes.join(', '), {tam: 10, cor: CINZA});
+  y += 3; doc.setDrawColor(...OURO); doc.setLineWidth(0.5); doc.line(M, y, M + L, y); y += 4;
+  if (r.resumo){ secao('Resumo'); txt(r.resumo); }
+  if (r.decisoes?.length){ secao('Decisões'); lista(r.decisoes); }
+  if (r.tarefas?.length){ secao('Tarefas e próximos passos'); lista(r.tarefas); }
+  if (r.notas?.trim()){ secao('Minhas anotações'); txt(r.notas.trim()); }
+  if (r.transcricao){
+    secao('Transcrição');
+    for (const par of r.transcricao.split(/\n+/).map(x => x.trim()).filter(Boolean)){
+      const m = par.match(/^(\[[\d:]+\])?\s*([^:\n]{1,40}):\s*([\s\S]*)$/);
+      if (m){ novaPag(10); txt((m[1] ? m[1] + '  ' : '') + m[2], {tam: 9, estilo: 'bold', cor: m[1] ? ROSE : TINTA, depois: 0.3}); txt(m[3], {tam: 10, depois: 2.2}); }
+      else txt(par, {tam: 10, depois: 2.2});
+    }
+  }
+  const n = doc.getNumberOfPages();
+  for (let i = 1; i <= n; i++){
+    doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...CINZA);
+    doc.text(limpa(r.titulo || 'Reunião').slice(0, 70), M, 297 - 10); doc.text(`${i} / ${n}`, W - M, 297 - 10, {align: 'right'});
+  }
+  return doc.output('blob');
 }
 function baixar(blob, nome){
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome;
