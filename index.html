@@ -105,6 +105,11 @@ audio{width:100%}
 .empty{padding:22px 10px;text-align:center;color:var(--muted)}
 dialog{border:1px solid var(--fio);border-radius:20px;background:var(--card);color:var(--ink);max-width:min(520px,92vw);padding:20px}
 dialog::backdrop{background:#0008}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:38px;padding:6px 12px;border-radius:99px;font-size:15px}
+#pLista button{background:var(--soft2);border-color:var(--acc2);color:var(--ink)}
+#pLista button span{color:var(--acc2);margin-left:6px}
+#pSug button{background:transparent;border-style:dashed;color:var(--muted)}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:6px}
 @keyframes sp{to{transform:rotate(1turn)}}
 .sub{font-size:13px;font-weight:500;letter-spacing:.06em;color:var(--acc);margin:18px 0 8px}
@@ -258,6 +263,22 @@ dialog::backdrop{background:#0008}
   </div>
 </div>
 
+<dialog id="dlgPart">
+  <form method="dialog" class="stack" id="formPart">
+    <h2>Quem participou?</h2>
+    <p class="muted" style="margin:0">Confira antes de enviar. Toque num nome para tirar.</p>
+    <div class="chips" id="pLista"></div>
+    <div class="row" style="flex-wrap:nowrap">
+      <input id="pNovo" placeholder="Adicionar nome" autocomplete="off" enterkeyhint="done">
+      <button type="button" id="pAdd">+</button>
+    </div>
+    <div id="pSugBox" hidden><div class="sub" style="margin-top:0">Pessoas de outras reuniões</div><div class="chips" id="pSug"></div></div>
+    <div class="row" style="justify-content:flex-end;margin-top:6px">
+      <button type="button" id="pCancela">Cancelar</button>
+      <button class="pri" id="pOk">Confirmar e enviar</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="dlgConfig">
   <form method="dialog" class="stack" id="formConfig">
     <h2>Configurar</h2>
@@ -554,13 +575,14 @@ async function renderReuniao(){
   $('#tituloR').onchange = async e => { r.titulo = e.target.value.trim(); await put('reunioes', r); };
   $('#btnTrans') && ($('#btnTrans').onclick = () => transcrever(r.id));
   carregarPdf().catch(() => {});
-  $('#btnExport').onclick = async () => { try { await carregarPdf(); baixar(pdfReuniao(r), nomeArquivo(r)); } catch { exportar(r); } };
-  $('#btnShareArq') && ($('#btnShareArq').onclick = async () => {
+  $('#btnExport').onclick = () => perguntarParticipantes(r, async () => { try { await carregarPdf(); baixar(pdfReuniao(r), nomeArquivo(r)); } catch { exportar(r); } });
+  p.querySelectorAll('.zap a').forEach(a => a.onclick = e => { e.preventDefault(); perguntarParticipantes(r, () => window.open(linkZap(r, a.classList.contains('wa') ? ls.get('zap_numero') : ''), '_blank')); });
+  $('#btnShareArq') && ($('#btnShareArq').onclick = () => perguntarParticipantes(r, async () => {
     let arq;
     try { await carregarPdf(); arq = new File([pdfReuniao(r)], nomeArquivo(r), {type: 'application/pdf'}); }
     catch { arq = new File([textoCompleto(r)], nomeArquivo(r).replace(/pdf$/, 'txt'), {type: 'text/plain'}); }
     try { await navigator.share({title: r.titulo || 'Reunião', files: [arq]}); } catch {}
-  });
+  }));
   confirmar($('#btnApagar'), 'Apagar', () => apagarReuniao(r.id));
   const nr = $('#notaReuniao');
   if (nr){ let t; nr.oninput = () => { clearTimeout(t); $('#notaRSalva').textContent = 'salvando…';
@@ -591,10 +613,37 @@ async function apagarReuniao(id){
   reunioes = reunioes.filter(r => r.id !== id); abertaId = null; render();
 }
 /* relatório pra WhatsApp: negrito com *asteriscos* */
+/* ---------- pergunta os participantes antes de enviar ---------- */
+let partR, partFn, partSel = [];
+function perguntarParticipantes(r, fn){
+  partR = r; partFn = fn; partSel = [...new Set((r.participantes || []).map(x => x.trim()).filter(Boolean))];
+  $('#pNovo').value = ''; desenharPart(); $('#dlgPart').showModal();
+}
+function desenharPart(){
+  $('#pLista').innerHTML = partSel.length ? partSel.map((n, i) => `<button type="button" data-tira="${i}">${esc(n)}<span>✕</span></button>`).join('') : '<span class="muted">Ninguém ainda. Adicione abaixo.</span>';
+  const vistos = new Map();
+  reunioes.forEach(x => (x.participantes || []).forEach(n => { n = n.trim(); if (n && !/^pessoa \d+$/i.test(n)) vistos.set(n, (vistos.get(n) || 0) + 1); }));
+  const sug = [...vistos].filter(([n]) => !partSel.some(s => s.toLowerCase() === n.toLowerCase())).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([n]) => n);
+  $('#pSugBox').hidden = !sug.length;
+  $('#pSug').innerHTML = sug.map(n => `<button type="button" data-poe="${esc(n)}">+ ${esc(n)}</button>`).join('');
+}
+const addPart = () => { $('#pNovo').value.split(/[,;]/).map(x => x.trim()).filter(Boolean).forEach(n => partSel.some(s => s.toLowerCase() === n.toLowerCase()) || partSel.push(n)); $('#pNovo').value = ''; desenharPart(); };
+$('#pAdd').onclick = addPart;
+$('#pNovo').onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); addPart(); } };
+$('#pLista').onclick = e => { const b = e.target.closest('[data-tira]'); if (b){ partSel.splice(+b.dataset.tira, 1); desenharPart(); } };
+$('#pSug').onclick = e => { const b = e.target.closest('[data-poe]'); if (b){ partSel.push(b.dataset.poe); desenharPart(); } };
+$('#pCancela').onclick = () => $('#dlgPart').close();
+$('#formPart').onsubmit = e => {
+  e.preventDefault(); addPart();
+  const r = partR, fn = partFn; $('#dlgPart').close();
+  r.participantes = [...partSel]; put('reunioes', r);
+  fn(); // chama já, dentro do toque, para o celular deixar compartilhar
+  renderReuniao();
+};
 function relatorioZap(r){
   const quando = new Date(r.inicio).toLocaleString('pt-BR', {dateStyle: 'short', timeStyle: 'short'});
   const lista = a => (a || []).map(x => '• ' + x).join('\n');
-  return [`📋 *${r.titulo || 'Reunião'}*`, `📅 ${quando} · ${fmtDur(r.duracao || 0)}`, '',
+  return [`📋 *${r.titulo || 'Reunião'}*`, `📅 ${quando} · ${fmtDur(r.duracao || 0)}`, ...(r.participantes?.length ? [`👥 ${r.participantes.join(', ')}`] : []), '',
     '*Resumo*', r.resumo || '-',
     ...(r.decisoes?.length ? ['', '*✅ Decisões*', lista(r.decisoes)] : []),
     ...(r.tarefas?.length ? ['', '*📌 Tarefas e próximos passos*', lista(r.tarefas)] : []),
@@ -607,7 +656,7 @@ function linkZap(r, numero){
 }
 const nomeArquivo = r => `${r.dia} ${(r.titulo || 'reuniao').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\u2013\u2014]/g, '-').replace(/[^\w .,()-]/g, '').trim()}.pdf`;
 function textoCompleto(r){
-  return [r.titulo || 'Reunião', new Date(r.inicio).toLocaleString('pt-BR'), '',
+  return [r.titulo || 'Reunião', new Date(r.inicio).toLocaleString('pt-BR'), ...(r.participantes?.length ? ['Participantes: ' + r.participantes.join(', ')] : []), '',
     'RESUMO', r.resumo || '-', '', 'DECISÕES', ...(r.decisoes || []).map(x => '- ' + x), '',
     'TAREFAS', ...(r.tarefas || []).map(x => '- ' + x), '', 'MINHAS ANOTAÇÕES', r.notas || '-', '',
     'TRANSCRIÇÃO', r.transcricao || '-'].join('\n');
