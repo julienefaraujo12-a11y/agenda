@@ -7,6 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icone-180.png">
 <link rel="icon" href="icone-192.png">
+<meta name="versao" content="2026-12-04b">
 <meta name="theme-color" content="#0f0e10">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1449,7 +1450,17 @@ $('#btnTestar').onclick = async () => {
   } catch {}
   history.replaceState(null, '', location.pathname);
 })();
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') agendarSync(); });
+/* busca a versão nova do app quando ela sai (o celular às vezes guarda a antiga) */
+async function verAtualizacao(){
+  if (rec?.state === 'recording' || rec?.state === 'paused') return;
+  try {
+    const t = await (await fetch(location.pathname, {cache: 'reload'})).text();
+    const nova = (t.match(/name="versao" content="([^"]+)"/) || [])[1], minha = document.querySelector('meta[name=versao]').content;
+    if (nova && nova !== minha && !sessionStorage.getItem('atualizou-' + nova)){ sessionStorage.setItem('atualizou-' + nova, '1'); location.reload(); }
+  } catch {}
+}
+verAtualizacao();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible'){ agendarSync(); verAtualizacao(); } });
 setInterval(() => { if (document.visibilityState === 'visible' && !rec?.state?.match?.(/recording/)) sincronizar(); }, 60000);
 
 /* reuniões que ficaram "transcrevendo" quando a página fechou */
