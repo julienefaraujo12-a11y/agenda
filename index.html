@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icone-180.png">
 <link rel="icon" href="icone-192.png">
-<meta name="versao" content="2026-12-04b">
+<meta name="versao" content="2026-12-05a">
 <meta name="theme-color" content="#0f0e10">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -413,6 +413,11 @@ dialog::backdrop{background:#0008}
       <div id="qr"></div>
       <p class="muted" style="margin:0">Aponte a câmera do celular para o código e abra o link. O celular fica configurado com as mesmas chaves. <b>Não mostre este código para ninguém.</b></p>
     </div>
+    <details>
+      <summary class="muted" style="cursor:pointer">Usa o app pelo ícone da tela inicial? Cole o link do QR code aqui</summary>
+      <p class="muted" style="margin:8px 0">No iPhone: aponte a câmera para o QR code, segure o dedo no link amarelo que aparece e toque em <b>Copiar</b>. Depois cole abaixo.</p>
+      <input id="cfgColar" autocomplete="off" placeholder="Cole aqui o link (…#cfg=…)">
+    </details>
     <div class="row between" style="margin-top:20px">
       <div class="row">
         <button type="button" id="btnBackup">Baixar backup</button>
@@ -1440,14 +1445,26 @@ $('#btnTestar').onclick = async () => {
   const dono = (location.hostname.match(/^([^.]+)\.github\.io$/i) || [])[1];
   $('#linkToken').href = 'https://github.com/settings/personal-access-tokens/new?name=Minha%20Agenda&description=Sincroniza%20o%20app%20Minha%20Agenda&expires_in=none&contents=write' + (dono ? '&target_name=' + dono : '');
 })();
+function importarCfg(cod){
+  try {
+    const d = JSON.parse(b64Txt(decodeURIComponent(cod)));
+    if (d.g) ls.set('gemini_chave', d.g); if (d.m) ls.set('gemini_modelo', d.m);
+    if (d.t) ls.set('gh_token', d.t); if (d.r) ls.set('gh_repo', d.r); if (d.w) ls.set('zap_numero', d.w); if (d.n) ls.set('nome', d.n);
+    return !!(d.t || d.g);
+  } catch { return false; }
+}
+$('#cfgColar').oninput = e => {
+  const m = e.target.value.match(/#cfg=([^\s]+)/); if (!m) return;
+  e.target.value = '';
+  if (!importarCfg(m[1])){ cfgMsg('Esse link não funcionou. Copie de novo o link do QR code.', true); return; }
+  $('#cfgToken').value = ls.get('gh_token') || ''; $('#cfgRepo').value = repoPadrao(); $('#cfgChave').value = ls.get('gemini_chave') || '';
+  $('#cfgZap').value = ls.get('zap_numero') || ''; $('#cfgNome').value = ls.get('nome') || '';
+  cfgMsg('Pronto! Este aparelho está conectado. Toque em Salvar.'); render(); sincronizar();
+};
 /* chegou pelo QR code: guarda as chaves e limpa o endereço */
 (() => {
   const m = location.hash.match(/^#cfg=(.+)$/); if (!m) return;
-  try {
-    const d = JSON.parse(b64Txt(decodeURIComponent(m[1])));
-    if (d.g) ls.set('gemini_chave', d.g); if (d.m) ls.set('gemini_modelo', d.m);
-    if (d.t) ls.set('gh_token', d.t); if (d.r) ls.set('gh_repo', d.r); if (d.w) ls.set('zap_numero', d.w); if (d.n) ls.set('nome', d.n);
-  } catch {}
+  importarCfg(m[1]);
   history.replaceState(null, '', location.pathname);
 })();
 /* busca a versão nova do app quando ela sai (o celular às vezes guarda a antiga) */
