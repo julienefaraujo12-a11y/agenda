@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icone-180.png">
 <link rel="icon" href="icone-192.png">
-<meta name="versao" content="2026-12-05a">
+<meta name="versao" content="2026-12-05b">
 <meta name="theme-color" content="#0f0e10">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -411,6 +411,7 @@ dialog::backdrop{background:#0008}
     <p class="muted" id="cfgMsg" style="margin:0" hidden></p>
     <div id="boxQr" hidden class="stack">
       <div id="qr"></div>
+      <button type="button" id="btnCopiarLink">📋 Copiar link de conexão</button>
       <p class="muted" style="margin:0">Aponte a câmera do celular para o código e abra o link. O celular fica configurado com as mesmas chaves. <b>Não mostre este código para ninguém.</b></p>
     </div>
     <details>
@@ -1432,6 +1433,11 @@ $('#btnConectar').onclick = () => {
   if (location.protocol === 'file:'){ cfgMsg('Abra o app pelo link do GitHub (não pelo arquivo) para conectar o celular.', true); return; }
   try { new QRCode(q, {text: linkConfig(), width: 260, height: 260, correctLevel: QRCode.CorrectLevel.L}); box.hidden = false; }
   catch { cfgMsg('Não consegui gerar o QR code.', true); }
+};
+$('#btnCopiarLink').onclick = async () => {
+  const t = linkConfig();
+  try { await navigator.clipboard.writeText(t); cfgMsg('Link copiado! Agora abra o app pelo ícone, vá em Configurar e cole no campo lá de baixo.'); }
+  catch { prompt('Copie este link:', t); }
 };
 function cfgMsg(t, erro){ const m = $('#cfgMsg'); m.hidden = false; m.textContent = t; m.style.color = erro ? 'var(--acc)' : 'var(--ok)'; }
 $('#btnTestar').onclick = async () => {
