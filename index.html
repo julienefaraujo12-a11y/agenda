@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icone-180.png">
 <link rel="icon" href="icone-192.png">
-<meta name="versao" content="2026-12-05b">
+<meta name="versao" content="2026-12-05c">
 <meta name="theme-color" content="#0f0e10">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -418,6 +418,7 @@ dialog::backdrop{background:#0008}
       <summary class="muted" style="cursor:pointer">Usa o app pelo ícone da tela inicial? Cole o link do QR code aqui</summary>
       <p class="muted" style="margin:8px 0">No iPhone: aponte a câmera para o QR code, segure o dedo no link amarelo que aparece e toque em <b>Copiar</b>. Depois cole abaixo.</p>
       <input id="cfgColar" autocomplete="off" placeholder="Cole aqui o link (…#cfg=…)">
+      <p id="colarMsg" class="msg" style="margin:8px 0 0" hidden></p>
     </details>
     <div class="row between" style="margin-top:20px">
       <div class="row">
@@ -1460,9 +1461,11 @@ function importarCfg(cod){
   } catch { return false; }
 }
 $('#cfgColar').oninput = e => {
-  const m = e.target.value.match(/#cfg=([^\s]+)/); if (!m) return;
-  e.target.value = '';
-  if (!importarCfg(m[1])){ cfgMsg('Esse link não funcionou. Copie de novo o link do QR code.', true); return; }
+  const aviso = (t, ok) => { const m = $('#colarMsg'); m.hidden = false; m.textContent = t; m.style.background = ok ? 'var(--soft3)' : 'var(--softErro)'; m.style.color = ok ? 'var(--ok)' : 'var(--erro)'; };
+  const v = e.target.value.trim(); if (!v) return;
+  const m = v.match(/#cfg=([^\s]+)/);
+  if (!m || !importarCfg(m[1])){ aviso('Isso não parece o link de conexão. Copie de novo pelo botão "Copiar link de conexão".', false); return; }
+  aviso('✅ Pronto! Este aparelho está conectado. Agora toque em Salvar.', true);
   $('#cfgToken').value = ls.get('gh_token') || ''; $('#cfgRepo').value = repoPadrao(); $('#cfgChave').value = ls.get('gemini_chave') || '';
   $('#cfgZap').value = ls.get('zap_numero') || ''; $('#cfgNome').value = ls.get('nome') || '';
   cfgMsg('Pronto! Este aparelho está conectado. Toque em Salvar.'); render(); sincronizar();
