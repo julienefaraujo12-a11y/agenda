@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icone-180.png">
 <link rel="icon" href="icone-192.png">
-<meta name="versao" content="2026-12-06b">
+<meta name="versao" content="2026-12-06c">
 <meta name="theme-color" content="#0f0e10">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -172,6 +172,9 @@ dialog::backdrop{background:#0008}
 .comp .th img{width:100%;height:100%;object-fit:cover}
 .comp b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .comp .v{font-weight:600;white-space:nowrap}
+.nmb{display:block;padding:0;min-height:0;border:0!important;background:none!important;text-align:left;font-weight:600;color:inherit}
+.parc{padding:14px 0;border-bottom:1px solid var(--line)}.parc:last-child{border-bottom:0}
+.parc .bar{margin:8px 0}
 .anexo{display:inline-block;margin-top:2px;padding:0;min-height:0;border:0;background:none;color:var(--acc);font-size:13px;text-decoration:underline}
 .chips button{min-height:38px;padding:6px 12px;border-radius:99px;font-size:15px}
 #pLista button{background:var(--soft2);border-color:var(--acc2);color:var(--ink)}
@@ -325,6 +328,11 @@ dialog::backdrop{background:#0008}
       <div id="listaContas"></div>
     </section>
 
+    <section class="card stack" id="cardParc" hidden>
+      <h3>📌 Onde parei</h3>
+      <div id="listaParc"></div>
+    </section>
+
     <section class="card stack" id="cardComps">
       <div class="row between"><h3>📁 Comprovantes</h3>
         <label class="pri-l"><input id="compArq" type="file" accept="image/*,application/pdf" multiple hidden>📎 Adicionar comprovante</label></div>
@@ -342,6 +350,7 @@ dialog::backdrop{background:#0008}
         <label>Valor (R$)<input id="cValor" required inputmode="decimal" placeholder="0,00"></label>
         <label>Vencimento<input id="cVenc" type="date" required></label>
         <label class="row" style="grid-column:1/-1;gap:10px;cursor:pointer"><input id="cMensal" type="checkbox"> Repete todo mês</label>
+        <label class="row" style="grid-column:1/-1;gap:10px;cursor:pointer"><input id="cImp" type="checkbox"> ⭐ Importante: guardar comprovantes e acompanhar as parcelas (financiamento, construtora…)</label>
         <button class="pri" style="grid-column:1/-1">Adicionar conta</button>
       </form>
     </section>
@@ -398,6 +407,26 @@ dialog::backdrop{background:#0008}
   <g transform="translate(120 168) scale(.8)"><path d="M0 0l6 14 15 1-12 9 5 15-14-9-14 9 5-15-12-9 15-1Z" fill="#ffb347"/></g>
   <g transform="translate(1060 170) scale(.6)"><path d="M0 0l6 14 15 1-12 9 5 15-14-9-14 9 5-15-12-9 15-1Z" fill="#ff7eb6"/></g>
 </svg></div>
+<dialog id="dlgConta">
+  <form method="dialog" class="stack" id="formEdConta">
+    <h2>Editar conta</h2>
+    <label>Nome<input id="ecNome" required></label>
+    <div class="row" style="gap:10px;flex-wrap:nowrap">
+      <label style="flex:1">Valor (R$)<input id="ecValor" required inputmode="decimal"></label>
+      <label style="flex:1">Vencimento<input id="ecVenc" type="date" required></label>
+    </div>
+    <label class="row" style="gap:10px;cursor:pointer"><input id="ecMensal" type="checkbox"> Repete todo mês</label>
+    <label class="row" style="gap:10px;cursor:pointer"><input id="ecImp" type="checkbox"> ⭐ Importante: guardar comprovantes e acompanhar parcelas</label>
+    <div id="ecParc" class="stack" hidden>
+      <div class="row" style="gap:10px;flex-wrap:nowrap">
+        <label style="flex:1">Total de parcelas<input id="ecTotal" type="number" min="1" inputmode="numeric" placeholder="Ex.: 120"></label>
+        <label style="flex:1">Quantas já paguei<input id="ecPagas" type="number" min="0" inputmode="numeric" placeholder="Ex.: 23"></label>
+      </div>
+      <label>Pasta dos comprovantes<select id="ecPasta"></select></label>
+    </div>
+    <div class="row" style="justify-content:flex-end"><button type="button" id="ecCancela">Cancelar</button><button class="pri">Salvar</button></div>
+  </form>
+</dialog>
 <dialog id="dlgComp" style="width:min(640px,94vw)">
   <div class="stack">
     <div class="row between" style="flex-wrap:nowrap"><h3 id="vcNome" style="overflow-wrap:anywhere"></h3><button type="button" id="vcFechar" aria-label="Fechar">✕</button></div>
@@ -635,7 +664,7 @@ function render(){
   renderBusca();
   if (buscando) return;
   if (aba === 'reunioes'){ renderCal(); $('#painelDia').hidden = !!abertaId; if (!abertaId) renderDia(); renderReuniao(); }
-  if (aba === 'contas'){ renderContas(); renderComps(); }
+  if (aba === 'contas'){ renderContas(); renderParc(); renderComps(); }
   if (aba === 'anotacoes') renderNotas();
   if (aba === 'perguntar') renderChat();
 }
@@ -895,8 +924,8 @@ function itemConta(o){
   const st = o.pago ? '<span class="pill paid">paga</span>' : late ? '<span class="pill late">atrasada</span>' : '';
   return `<div class="conta${o.pago ? ' pg' : ''}">
     <input type="checkbox" data-pagar="${esc(o.c.id)}" data-mes="${mesDe(o.dia)}" ${o.pago ? 'checked' : ''} aria-label="Marcar como paga">
-    <div><div class="nm">${esc(o.c.nome)} ${st}</div><div class="muted">vence ${br(o.dia).slice(0,5)}${o.c.mensal ? ' · todo mês' : ''}</div>
-      ${(() => { const cp = comps.find(x => x.contaId === o.c.id && x.mes === mesDe(o.dia)); return cp ? `<button type="button" class="anexo" data-ver-comp="${cp.id}">🧾 ver comprovante</button>` : `<button type="button" class="anexo" data-anexar="${esc(o.c.id)}" data-mes="${mesDe(o.dia)}">📎 anexar comprovante</button>`; })()}</div>
+    <div><button type="button" class="nm nmb" data-editar-conta="${esc(o.c.id)}">${o.c.importante ? '⭐ ' : ''}${esc(o.c.nome)} ${st}</button><div class="muted">vence ${br(o.dia).slice(0,5)}${o.c.mensal ? ' · todo mês' : ''}${o.c.importante && o.c.parcelas ? ' · ' + (() => { const p = parcelasDe(o.c); return o.pago ? `parcela ${p.pagas} de ${p.total}` : `parcela ${Math.min(p.pagas + 1, p.total)} de ${p.total}`; })() : ''}</div>
+      ${(() => { const cp = comps.find(x => x.contaId === o.c.id && x.mes === mesDe(o.dia)); return cp ? `<button type="button" class="anexo" data-ver-comp="${cp.id}">🧾 ver comprovante</button>` : o.c.importante ? `<button type="button" class="anexo" data-anexar="${esc(o.c.id)}" data-mes="${mesDe(o.dia)}">📎 anexar comprovante</button>` : ''; })()}</div>
     <span class="v">${reais(o.c.valor)}</span>
     <button class="mini del" data-apagar-conta="${esc(o.c.id)}" title="Apagar">✕</button>
   </div>`;
@@ -932,9 +961,11 @@ $('#formConta').onsubmit = async e => {
   e.preventDefault();
   const v = Math.round(parseFloat($('#cValor').value.replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) * 100);
   if (!isFinite(v) || v <= 0){ $('#cValor').setCustomValidity('Valor inválido'); $('#cValor').reportValidity(); return; }
-  const c = {id: uid('c'), nome: $('#cNome').value.trim(), valor: v, venc: $('#cVenc').value, mensal: $('#cMensal').checked, pagas: {}, criada: Date.now()};
+  const imp = $('#cImp').checked;
+  const c = {id: uid('c'), nome: $('#cNome').value.trim(), valor: v, venc: $('#cVenc').value, mensal: $('#cMensal').checked || imp, importante: imp, pagas: {}, criada: Date.now()};
   await put('contas', c); contas.push(c);
   cMes = mesDe(c.venc); $('#formConta').reset(); $('#cVenc').value = hoje(); render();
+  if (imp) editarConta(c.id); // pede o número de parcelas
 };
 $('#cValor').oninput = () => $('#cValor').setCustomValidity('');
 $('#cVenc').value = hoje();
@@ -1062,6 +1093,57 @@ dia = dia do vencimento (1 a 31) quando for mensal ou quando só disser o dia; d
   box.hidden = false; box.innerHTML = '<p class="muted" style="margin:0">Ouvindo… fale nome, dia e valor.</p>';
 };
 
+/* ---------- contas importantes: parcelas ---------- */
+function parcelasDe(c){
+  const meses = Object.keys(c.pagas || {}).filter(k => c.pagas[k]).sort();
+  const pagas = Math.max(0, (c.parcelaBase || 0) + meses.length), total = c.parcelas || 0;
+  return {pagas, total, faltam: Math.max(0, total - pagas), ultimoMes: meses.at(-1)};
+}
+function renderParc(){
+  const imps = contas.filter(c => c.importante);
+  $('#cardParc').hidden = !imps.length;
+  $('#listaParc').innerHTML = imps.map(c => {
+    const p = parcelasDe(c), pct = p.total ? Math.round(p.pagas / p.total * 100) : 0;
+    const ult = comps.filter(x => x.contaId === c.id).sort((a, b) => (b.mes || b.dia).localeCompare(a.mes || a.dia))[0];
+    const [uy, um] = (p.ultimoMes || '').split('-').map(Number);
+    return `<div class="parc">
+      <div class="row between"><button type="button" class="nmb" data-editar-conta="${c.id}">⭐ ${esc(c.nome)}</button><span class="v">${reais(c.valor)}/mês</span></div>
+      ${p.total ? `<div class="bar"><i style="width:${pct}%"></i></div>
+        <div><b>Paguei ${p.pagas} de ${p.total}</b> (${pct}%) · faltam <b>${p.faltam}</b> · ainda falta ${reais(p.faltam * c.valor)}</div>`
+        : `<div class="muted">Toque no nome e informe o total de parcelas para eu acompanhar.</div>`}
+      <div class="muted">${p.ultimoMes ? `Último mês pago: ${MESES[um - 1]} ${uy}` : 'Nenhum mês marcado como pago aqui ainda'}${p.total && p.faltam ? ` · próxima: parcela ${p.pagas + 1}, todo dia ${Number(c.venc.slice(8))}` : p.total ? ' · 🎉 quitado!' : ''}</div>
+      ${ult ? `<button type="button" class="anexo" data-ver-comp="${ult.id}">🧾 último comprovante</button>` : ''}
+    </div>`;
+  }).join('');
+}
+let contaEd = null;
+function editarConta(id){
+  const c = contas.find(x => x.id === id); if (!c) return; contaEd = c;
+  $('#ecNome').value = c.nome; $('#ecValor').value = (c.valor / 100).toFixed(2).replace('.', ','); $('#ecVenc').value = c.venc;
+  $('#ecMensal').checked = !!c.mensal; $('#ecImp').checked = !!c.importante; $('#ecParc').hidden = !c.importante;
+  $('#ecTotal').value = c.parcelas || ''; $('#ecPagas').value = c.parcelas || c.parcelaBase ? parcelasDe(c).pagas : '';
+  $('#ecPasta').innerHTML = pastas.map(p => `<option value="${p.id}" ${p.id === (c.pasta || (/refin|financ/i.test(c.nome) ? 'pa-refin' : 'pa-comprovantes')) ? 'selected' : ''}>${esc(p.nome)}</option>`).join('');
+  $('#dlgConta').showModal();
+}
+$('#ecImp').onchange = () => { $('#ecParc').hidden = !$('#ecImp').checked; if ($('#ecImp').checked) $('#ecMensal').checked = true; };
+$('#ecCancela').onclick = () => $('#dlgConta').close();
+$('#formEdConta').onsubmit = async e => {
+  e.preventDefault(); const c = contaEd; if (!c) return;
+  const v = Math.round(parseFloat($('#ecValor').value.replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) * 100);
+  if (!isFinite(v) || v <= 0){ $('#ecValor').setCustomValidity('Valor inválido'); $('#ecValor').reportValidity(); return; }
+  c.nome = $('#ecNome').value.trim() || c.nome; c.valor = v; c.venc = $('#ecVenc').value || c.venc; c.mensal = $('#ecMensal').checked;
+  c.importante = $('#ecImp').checked;
+  if (c.importante){
+    const tot = parseInt($('#ecTotal').value), ja = parseInt($('#ecPagas').value);
+    c.parcelas = tot > 0 ? tot : null; c.pasta = $('#ecPasta').value;
+    // "quantas já paguei" conta tudo; o app soma daqui pra frente cada mês marcado como pago
+    if (ja >= 0) c.parcelaBase = ja - Object.keys(c.pagas || {}).filter(k => c.pagas[k]).length;
+  }
+  await put('contas', c); $('#dlgConta').close(); render();
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-editar-conta]'); if (b) editarConta(b.dataset.editarConta); });
+$('#ecValor').oninput = () => $('#ecValor').setCustomValidity('');
+
 /* ---------- comprovantes ---------- */
 const PASTAS_PADRAO = [{id: 'pa-comprovantes', nome: 'Comprovantes', ordem: 1}, {id: 'pa-refin', nome: 'Refinanciamento', ordem: 2}, {id: 'pa-futuros', nome: 'Futuros comprovantes', ordem: 3}];
 let pastaSel = 'pa-comprovantes', compAberto = null, anexarPara = null;
@@ -1162,10 +1244,12 @@ document.body.append(inpAnexo);
 inpAnexo.onchange = async () => {
   const f = inpAnexo.files[0]; inpAnexo.value = ''; if (!f || !anexarPara) return;
   const {conta, mes} = anexarPara; anexarPara = null;
-  const antes = pastaSel; pastaSel = 'pa-comprovantes';
-  const c = await guardarComp(f, {nome: conta.nome + ' · ' + MESES[Number(mes.slice(5)) - 1], contaId: conta.id, mes, valor: conta.valor});
-  pastaSel = antes;
+  const antes = pastaSel; pastaSel = conta.pasta && pastas.some(p => p.id === conta.pasta) ? conta.pasta : 'pa-comprovantes';
+  const jaPaga = !!conta.pagas?.[mes];
   conta.pagas = {...(conta.pagas || {}), [mes]: conta.pagas?.[mes] || Date.now()}; await put('contas', conta);
+  const pc = parcelasDe(conta);
+  const c = await guardarComp(f, {nome: conta.nome + (conta.parcelas ? ` · parcela ${jaPaga ? pc.pagas : pc.pagas} de ${pc.total}` : ' · ' + MESES[Number(mes.slice(5)) - 1]), contaId: conta.id, mes, valor: conta.valor});
+  pastaSel = antes;
   render(); lerComp(c);
 };
 document.addEventListener('click', e => {
@@ -1228,7 +1312,7 @@ function baseDeConhecimento(){
   let total = 0; const LIM = 1500000;
   const partes = rs.map(r => { const c = bloco(r, true); if (total + c.length < LIM){ total += c.length; return c; } const b = bloco(r, false); total += b.length; return b; });
   const ns = notas.slice(0, 400).map(n => `- ${br(n.dia)}: ${n.texto}`).join('\n');
-  const cs = contas.map(c => `- ${c.nome}: ${reais(c.valor)}, vence ${c.mensal ? 'todo dia ' + Number(c.venc.slice(8)) : br(c.venc)}${Object.keys(c.pagas || {}).length ? ' (pagas: ' + Object.keys(c.pagas).filter(k => c.pagas[k]).join(', ') + ')' : ''}`).join('\n');
+  const cs = contas.map(c => `- ${c.nome}${c.importante && c.parcelas ? ` (financiamento: paguei ${parcelasDe(c).pagas} de ${c.parcelas} parcelas)` : ''}: ${reais(c.valor)}, vence ${c.mensal ? 'todo dia ' + Number(c.venc.slice(8)) : br(c.venc)}${Object.keys(c.pagas || {}).length ? ' (pagas: ' + Object.keys(c.pagas).filter(k => c.pagas[k]).join(', ') + ')' : ''}`).join('\n');
   const cps = comps.slice(0, 500).map(c => `- ${br(c.dia)}: ${c.nome}${c.valor ? ', ' + reais(c.valor) : ''}${c.banco ? ', ' + c.banco : ''} (pasta ${pastas.find(p => p.id === c.pasta)?.nome || ''})`).join('\n');
   return `Hoje é ${br(hoje())}.\n\n${partes.join('\n\n') || '(nenhuma reunião transcrita ainda)'}\n\n### ANOTAÇÕES\n${ns || '(nenhuma)'}\n\n### CONTAS\n${cs || '(nenhuma)'}\n\n### COMPROVANTES GUARDADOS\n${cps || '(nenhum)'}`;
 }
