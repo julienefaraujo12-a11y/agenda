@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icone-180.png">
 <link rel="icon" href="icone-192.png">
-<meta name="versao" content="2026-12-06a">
+<meta name="versao" content="2026-12-06b">
 <meta name="theme-color" content="#0f0e10">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -162,6 +162,17 @@ audio{width:100%}
 dialog{border:1px solid var(--fio);border-radius:20px;background:var(--card);color:var(--ink);max-width:min(520px,92vw);padding:20px}
 dialog::backdrop{background:#0008}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
+.pastas{display:flex;flex-wrap:wrap;gap:8px}
+.pastas button{min-height:40px;padding:6px 14px;border-radius:14px;font-size:15px;display:inline-flex;gap:6px;align-items:center}
+.pastas button.on{background:var(--grad);color:var(--grad-ink);border-color:transparent}
+.pastas button small{opacity:.75;font-size:12px}
+.pri-l{background:var(--grad);color:var(--grad-ink);border-radius:12px;padding:10px 16px;font-weight:600;cursor:pointer;min-height:44px;display:inline-flex;align-items:center}
+.comp{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 4px;border:0;border-bottom:1px solid var(--line);cursor:pointer;width:100%;text-align:left;background:none;border-radius:0}
+.comp .th{width:52px;height:52px;border-radius:10px;background:var(--soft);display:grid;place-items:center;font-size:24px;overflow:hidden}
+.comp .th img{width:100%;height:100%;object-fit:cover}
+.comp b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.comp .v{font-weight:600;white-space:nowrap}
+.anexo{display:inline-block;margin-top:2px;padding:0;min-height:0;border:0;background:none;color:var(--acc);font-size:13px;text-decoration:underline}
 .chips button{min-height:38px;padding:6px 12px;border-radius:99px;font-size:15px}
 #pLista button{background:var(--soft2);border-color:var(--acc2);color:var(--ink)}
 #pLista button span{color:var(--acc2);margin-left:6px}
@@ -314,6 +325,14 @@ dialog::backdrop{background:#0008}
       <div id="listaContas"></div>
     </section>
 
+    <section class="card stack" id="cardComps">
+      <div class="row between"><h3>📁 Comprovantes</h3>
+        <label class="pri-l"><input id="compArq" type="file" accept="image/*,application/pdf" multiple hidden>📎 Adicionar comprovante</label></div>
+      <div class="pastas" id="listaPastas"></div>
+      <div id="pastaAcoes" class="row" style="gap:6px"></div>
+      <div id="listaComps"></div>
+    </section>
+
     <section class="card">
       <h3 style="margin-bottom:12px">Nova conta</h3>
       <button type="button" id="cMic" class="pc">🎤 Falar a conta<small>Ex.: “aluguel todo dia 10, 475” ou “luz dia 15, 180 e internet dia 20, 99,90”</small></button>
@@ -379,6 +398,22 @@ dialog::backdrop{background:#0008}
   <g transform="translate(120 168) scale(.8)"><path d="M0 0l6 14 15 1-12 9 5 15-14-9-14 9 5-15-12-9 15-1Z" fill="#ffb347"/></g>
   <g transform="translate(1060 170) scale(.6)"><path d="M0 0l6 14 15 1-12 9 5 15-14-9-14 9 5-15-12-9 15-1Z" fill="#ff7eb6"/></g>
 </svg></div>
+<dialog id="dlgComp" style="width:min(640px,94vw)">
+  <div class="stack">
+    <div class="row between" style="flex-wrap:nowrap"><h3 id="vcNome" style="overflow-wrap:anywhere"></h3><button type="button" id="vcFechar" aria-label="Fechar">✕</button></div>
+    <div id="vcCorpo" style="max-height:55vh;overflow:auto;border-radius:12px;background:var(--card2)"></div>
+    <label>Nome<input id="vcTitulo"></label>
+    <div class="row" style="gap:10px;flex-wrap:wrap">
+      <label style="flex:1 1 140px">Pasta<select id="vcPasta"></select></label>
+      <label style="flex:1 1 140px">Data<input id="vcDia" type="date"></label>
+      <label style="flex:1 1 110px">Valor (R$)<input id="vcValor" inputmode="decimal" placeholder="0,00"></label>
+    </div>
+    <div class="row between">
+      <div class="row"><button type="button" id="vcAbrir">Abrir</button><button type="button" id="vcShare">Enviar / salvar</button></div>
+      <button type="button" id="vcApagar" class="del">Apagar</button>
+    </div>
+  </div>
+</dialog>
 <dialog id="dlgPart">
   <form method="dialog" class="stack" id="formPart">
     <h2>Quem participou?</h2>
@@ -486,7 +521,7 @@ const mesDe = k => k.slice(0, 7);
 let dbp;
 function db(){
   return dbp ??= new Promise((ok, no) => {
-    const r = indexedDB.open('reunioes', 3);
+    const r = indexedDB.open('reunioes', 4);
     r.onupgradeneeded = () => {
       const d = r.result, n = d.objectStoreNames;
       if (!n.contains('reunioes')) d.createObjectStore('reunioes', {keyPath: 'id'});
@@ -495,6 +530,9 @@ function db(){
       if (!n.contains('anotacoes')) d.createObjectStore('anotacoes', {keyPath: 'id'});
       if (!n.contains('contas')) d.createObjectStore('contas', {keyPath: 'id'});
       if (!n.contains('meta')) d.createObjectStore('meta');
+      if (!n.contains('comprovantes')) d.createObjectStore('comprovantes', {keyPath: 'id'});
+      if (!n.contains('pastas')) d.createObjectStore('pastas', {keyPath: 'id'});
+      if (!n.contains('arquivos')) d.createObjectStore('arquivos');
     };
     r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
   });
@@ -510,7 +548,7 @@ async function tx(store, mode, fn){
 const putRaw = (st, v, k) => tx(st, 'readwrite', s => s.put(v, k));
 const delRaw = (st, k) => tx(st, 'readwrite', s => s.delete(k));
 const get = (st, k) => tx(st, 'readonly', s => s.get(k));
-const SYNC = ['reunioes', 'anotacoes', 'contas'];
+const SYNC = ['reunioes', 'anotacoes', 'contas', 'comprovantes', 'pastas'];
 /* toda mudança feita pela pessoa ganha data de atualização e vai para a nuvem */
 async function put(st, v, k){
   if (SYNC.includes(st)){ v.atualizado = Date.now(); agendarSync(); }
@@ -527,7 +565,7 @@ const all = st => tx(st, 'readonly', s => s.getAll());
 const allKeys = st => tx(st, 'readonly', s => s.getAllKeys());
 
 /* ---------- estado ---------- */
-let reunioes = [], notas = [], contas = [];
+let reunioes = [], notas = [], contas = [], comps = [], pastas = [];
 let aba = 'reunioes', diaSel = hoje(), mesVis = new Date(), cMes = mesDe(hoje());
 mesVis.setDate(1);
 let abertaId = null, abaSel = 'resumo';
@@ -542,6 +580,7 @@ async function carregar(){
   reunioes = (await all('reunioes')).sort((a,b) => b.inicio - a.inicio);
   notas = (await all('anotacoes')).sort((a,b) => b.dia.localeCompare(a.dia) || b.criada - a.criada);
   contas = await all('contas');
+  await carregarComps();
   render();
 }
 
@@ -596,7 +635,7 @@ function render(){
   renderBusca();
   if (buscando) return;
   if (aba === 'reunioes'){ renderCal(); $('#painelDia').hidden = !!abertaId; if (!abertaId) renderDia(); renderReuniao(); }
-  if (aba === 'contas') renderContas();
+  if (aba === 'contas'){ renderContas(); renderComps(); }
   if (aba === 'anotacoes') renderNotas();
   if (aba === 'perguntar') renderChat();
 }
@@ -856,7 +895,8 @@ function itemConta(o){
   const st = o.pago ? '<span class="pill paid">paga</span>' : late ? '<span class="pill late">atrasada</span>' : '';
   return `<div class="conta${o.pago ? ' pg' : ''}">
     <input type="checkbox" data-pagar="${esc(o.c.id)}" data-mes="${mesDe(o.dia)}" ${o.pago ? 'checked' : ''} aria-label="Marcar como paga">
-    <div><div class="nm">${esc(o.c.nome)} ${st}</div><div class="muted">vence ${br(o.dia).slice(0,5)}${o.c.mensal ? ' · todo mês' : ''}</div></div>
+    <div><div class="nm">${esc(o.c.nome)} ${st}</div><div class="muted">vence ${br(o.dia).slice(0,5)}${o.c.mensal ? ' · todo mês' : ''}</div>
+      ${(() => { const cp = comps.find(x => x.contaId === o.c.id && x.mes === mesDe(o.dia)); return cp ? `<button type="button" class="anexo" data-ver-comp="${cp.id}">🧾 ver comprovante</button>` : `<button type="button" class="anexo" data-anexar="${esc(o.c.id)}" data-mes="${mesDe(o.dia)}">📎 anexar comprovante</button>`; })()}</div>
     <span class="v">${reais(o.c.valor)}</span>
     <button class="mini del" data-apagar-conta="${esc(o.c.id)}" title="Apagar">✕</button>
   </div>`;
@@ -1022,6 +1062,158 @@ dia = dia do vencimento (1 a 31) quando for mensal ou quando só disser o dia; d
   box.hidden = false; box.innerHTML = '<p class="muted" style="margin:0">Ouvindo… fale nome, dia e valor.</p>';
 };
 
+/* ---------- comprovantes ---------- */
+const PASTAS_PADRAO = [{id: 'pa-comprovantes', nome: 'Comprovantes', ordem: 1}, {id: 'pa-refin', nome: 'Refinanciamento', ordem: 2}, {id: 'pa-futuros', nome: 'Futuros comprovantes', ordem: 3}];
+let pastaSel = 'pa-comprovantes', compAberto = null, anexarPara = null;
+const thumbs = new Map();
+async function carregarComps(){
+  comps = (await all('comprovantes')).sort((a, b) => b.dia.localeCompare(a.dia) || b.criada - a.criada);
+  const ps = await all('pastas'), apag = (await get('meta', 'apagados')) || {};
+  for (const p of PASTAS_PADRAO) if (!ps.some(x => x.id === p.id) && !apag[p.id]){ const n = {...p, criada: 0}; await putRaw('pastas', n); ps.push(n); }
+  pastas = ps.sort((a, b) => (a.ordem || 99) - (b.ordem || 99) || a.nome.localeCompare(b.nome));
+  if (!pastas.some(p => p.id === pastaSel)) pastaSel = pastas[0]?.id;
+}
+const iconeDe = c => /pdf/.test(c.tipo) ? '📄' : /image/.test(c.tipo) ? '🖼️' : '🧾';
+function renderComps(){
+  $('#listaPastas').innerHTML = pastas.map(p => `<button type="button" data-pasta="${p.id}" class="${p.id === pastaSel ? 'on' : ''}">📁 ${esc(p.nome)} <small>${comps.filter(c => c.pasta === p.id).length}</small></button>`).join('') +
+    '<button type="button" id="novaPasta">＋ Nova pasta</button>';
+  const p = pastas.find(x => x.id === pastaSel);
+  $('#pastaAcoes').innerHTML = p ? `<button type="button" class="mini" id="renPasta">Renomear pasta</button>${p.id !== 'pa-comprovantes' ? '<button type="button" class="mini del" id="apaPasta">Apagar pasta</button>' : ''}` : '';
+  const lista = comps.filter(c => c.pasta === pastaSel);
+  let mes = '', html = '';
+  for (const c of lista){
+    const m = c.dia.slice(0, 7);
+    if (m !== mes){ mes = m; const [y, mm] = m.split('-').map(Number); html += `<div class="sub">${MESES[mm - 1]} ${y}</div>`; }
+    const conta = c.contaId ? contas.find(x => x.id === c.contaId) : null;
+    html += `<button type="button" class="comp" data-ver-comp="${c.id}"><span class="th" data-th="${c.id}">${iconeDe(c)}</span>
+      <span><b>${esc(c.nome)}</b><span class="muted" style="font-size:14px">${br(c.dia)}${conta ? ' · ' + esc(conta.nome) : ''}${c.banco ? ' · ' + esc(c.banco) : ''}${c.lendo ? ' · <span class="spin"></span>lendo…' : ''}</span></span>
+      <span class="v">${c.valor ? reais(c.valor) : ''}</span></button>`;
+  }
+  $('#listaComps').innerHTML = html || `<div class="empty">Nada nesta pasta ainda. Toque em <b>📎 Adicionar comprovante</b> para guardar fotos, prints ou PDFs.</div>`;
+  // miniaturas das fotos
+  lista.filter(c => /image/.test(c.tipo)).forEach(async c => {
+    let u = thumbs.get(c.id);
+    if (!u){ const b = await get('arquivos', c.id); if (!b) return; u = URL.createObjectURL(b); thumbs.set(c.id, u); }
+    const el = $('#listaComps').querySelector(`[data-th="${c.id}"]`); if (el) el.innerHTML = `<img src="${u}" alt="">`;
+  });
+}
+$('#listaPastas').onclick = async e => {
+  if (e.target.closest('#novaPasta')){
+    const n = prompt('Nome da nova pasta:'); if (!n?.trim()) return;
+    const p = {id: uid('pa'), nome: n.trim(), ordem: 50, criada: Date.now()}; await put('pastas', p); pastas.push(p); pastaSel = p.id; renderComps(); return;
+  }
+  const b = e.target.closest('[data-pasta]'); if (b){ pastaSel = b.dataset.pasta; renderComps(); }
+};
+$('#pastaAcoes').onclick = async e => {
+  const p = pastas.find(x => x.id === pastaSel); if (!p) return;
+  if (e.target.closest('#renPasta')){ const n = prompt('Novo nome da pasta:', p.nome); if (n?.trim()){ p.nome = n.trim(); await put('pastas', p); renderComps(); } }
+  if (e.target.closest('#apaPasta')){
+    const n = comps.filter(c => c.pasta === p.id).length;
+    if (!confirm(n ? `Apagar a pasta "${p.nome}"? Os ${n} comprovantes dela vão para a pasta "Comprovantes".` : `Apagar a pasta "${p.nome}"?`)) return;
+    for (const c of comps.filter(c => c.pasta === p.id)){ c.pasta = 'pa-comprovantes'; await put('comprovantes', c); }
+    await del('pastas', p.id); pastas = pastas.filter(x => x.id !== p.id); pastaSel = 'pa-comprovantes'; renderComps();
+  }
+};
+async function reduzirFoto(f){
+  // foto do celular é grande: diminui para guardar e sincronizar mais rápido
+  if (!/^image\//.test(f.type) || f.size < 600000) return f;
+  try {
+    const bm = await createImageBitmap(f), k = Math.min(1, 2000 / Math.max(bm.width, bm.height));
+    const cv = document.createElement('canvas'); cv.width = Math.round(bm.width * k); cv.height = Math.round(bm.height * k);
+    cv.getContext('2d').drawImage(bm, 0, 0, cv.width, cv.height);
+    const b = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.82));
+    return b && b.size < f.size ? b : f;
+  } catch { return f; }
+}
+async function guardarComp(f, extra = {}){
+  const blob = await reduzirFoto(f), id = uid('cp'), tipo = blob.type || f.type || 'application/octet-stream';
+  const ext = /pdf/.test(tipo) ? 'pdf' : /png/.test(tipo) ? 'png' : /jpe?g/.test(tipo) ? 'jpg' : ((f.name || '').split('.').pop() || 'bin').toLowerCase();
+  const c = {id, pasta: pastaSel, nome: (f.name || '').replace(/\.[^.]+$/, '') || 'Comprovante', tipo, tamanho: blob.size,
+    dia: hoje(), criada: Date.now(), arquivo: `comprovantes/${id}.${ext}`, ...extra};
+  await putRaw('arquivos', blob, id); await put('comprovantes', c);
+  comps.unshift(c); return c;
+}
+$('#compArq').onchange = async e => {
+  const fs = [...e.target.files]; e.target.value = '';
+  const novos = []; for (const f of fs) novos.push(await guardarComp(f));
+  renderComps(); for (const c of novos) await lerComp(c);
+};
+// lê o comprovante com o Gemini e preenche nome, valor, data e banco
+async function lerComp(c){
+  if (!ls.get('gemini_chave')) return;
+  c.lendo = true; renderComps();
+  try {
+    const blob = await get('arquivos', c.id);
+    const j = await gemini([{inline_data: {mime_type: (blob.type || 'image/jpeg').split(';')[0], data: await b64(blob)}},
+      {text: 'Este arquivo é um comprovante de pagamento, boleto ou documento financeiro brasileiro. Extraia: descricao (curta, ex.: "Pix para Copel", "Boleto condomínio", "Parcela do refinanciamento"), valor em reais como número, data do pagamento no formato AAAA-MM-DD e o banco ou app de onde saiu (ex.: Nubank, Itaú, Caixa). Se algo não aparecer, deixe vazio.'}],
+      {responseMimeType: 'application/json', responseSchema: {type: 'OBJECT', properties: {descricao: {type: 'STRING'}, valor: {type: 'NUMBER'}, data: {type: 'STRING'}, banco: {type: 'STRING'}}}}, 60);
+    const o = JSON.parse((j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('') || '{}');
+    if (o.descricao && !c.contaId) c.nome = o.descricao;
+    if (o.valor > 0 && !c.valor) c.valor = Math.round(o.valor * 100);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(o.data || '')) c.dia = o.data;
+    if (o.banco) c.banco = o.banco;
+  } catch {}
+  delete c.lendo; await put('comprovantes', c);
+  comps.sort((a, b) => b.dia.localeCompare(a.dia) || b.criada - a.criada); renderComps();
+}
+// anexar direto numa conta: guarda na pasta Comprovantes e marca a conta como paga
+const inpAnexo = Object.assign(document.createElement('input'), {type: 'file', accept: 'image/*,application/pdf', hidden: true});
+document.body.append(inpAnexo);
+inpAnexo.onchange = async () => {
+  const f = inpAnexo.files[0]; inpAnexo.value = ''; if (!f || !anexarPara) return;
+  const {conta, mes} = anexarPara; anexarPara = null;
+  const antes = pastaSel; pastaSel = 'pa-comprovantes';
+  const c = await guardarComp(f, {nome: conta.nome + ' · ' + MESES[Number(mes.slice(5)) - 1], contaId: conta.id, mes, valor: conta.valor});
+  pastaSel = antes;
+  conta.pagas = {...(conta.pagas || {}), [mes]: conta.pagas?.[mes] || Date.now()}; await put('contas', conta);
+  render(); lerComp(c);
+};
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-anexar]');
+  if (a){ const conta = contas.find(x => x.id === a.dataset.anexar); if (conta){ anexarPara = {conta, mes: a.dataset.mes}; inpAnexo.click(); } return; }
+  const v = e.target.closest('[data-ver-comp]'); if (v) verComp(v.dataset.verComp);
+});
+let vcUrl;
+async function verComp(id){
+  const c = comps.find(x => x.id === id); if (!c) return;
+  compAberto = c;
+  $('#vcNome').textContent = c.nome; $('#vcTitulo').value = c.nome; $('#vcDia').value = c.dia;
+  $('#vcValor').value = c.valor ? (c.valor / 100).toFixed(2).replace('.', ',') : '';
+  $('#vcPasta').innerHTML = pastas.map(p => `<option value="${p.id}" ${p.id === c.pasta ? 'selected' : ''}>${esc(p.nome)}</option>`).join('');
+  $('#vcCorpo').innerHTML = '<div class="empty"><span class="spin"></span>Abrindo…</div>';
+  if (!$('#dlgComp').open) $('#dlgComp').showModal();
+  const blob = await obterArquivo(c);
+  if (compAberto !== c) return;
+  if (vcUrl) URL.revokeObjectURL(vcUrl);
+  vcUrl = blob ? URL.createObjectURL(blob) : null;
+  $('#vcCorpo').innerHTML = !blob ? '<div class="empty">O arquivo não está neste aparelho nem na nuvem.</div>'
+    : /image/.test(c.tipo) ? `<img src="${vcUrl}" alt="" style="width:100%;display:block">`
+    : /pdf/.test(c.tipo) ? `<iframe src="${vcUrl}" title="Comprovante" style="width:100%;height:55vh;border:0;background:#fff"></iframe>`
+    : '<div class="empty">Toque em Abrir para ver o arquivo.</div>';
+}
+async function salvarVc(){
+  const c = compAberto; if (!c) return;
+  c.nome = $('#vcTitulo').value.trim() || c.nome; c.pasta = $('#vcPasta').value; if ($('#vcDia').value) c.dia = $('#vcDia').value;
+  const v = Math.round(parseFloat($('#vcValor').value.replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) * 100);
+  c.valor = isFinite(v) && v > 0 ? v : null;
+  await put('comprovantes', c); comps.sort((a, b) => b.dia.localeCompare(a.dia) || b.criada - a.criada); $('#vcNome').textContent = c.nome; render();
+}
+['#vcTitulo', '#vcPasta', '#vcDia', '#vcValor'].forEach(s => $(s).onchange = salvarVc);
+$('#vcFechar').onclick = () => $('#dlgComp').close();
+$('#vcAbrir').onclick = () => { if (vcUrl) window.open(vcUrl, '_blank'); };
+$('#vcShare').onclick = async () => {
+  const c = compAberto, blob = c && await obterArquivo(c); if (!blob) return;
+  const nomeArq = (c.nome.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w .,()-]/g, '').trim() || 'comprovante') + '.' + c.arquivo.split('.').pop();
+  const f = new File([blob], nomeArq, {type: c.tipo});
+  if (navigator.canShare?.({files: [f]})){ try { await navigator.share({files: [f], title: c.nome}); } catch {} }
+  else baixar(blob, nomeArq);
+};
+confirmar($('#vcApagar'), 'Apagar', async () => {
+  const c = compAberto; if (!c) return;
+  await del('comprovantes', c.id); await delRaw('arquivos', c.id); comps = comps.filter(x => x.id !== c.id);
+  $('#dlgComp').close(); render();
+});
+
 /* ---------- perguntar às reuniões ---------- */
 const conversa = []; let pensando = false;
 const dataBr = t => new Date(t).toLocaleString('pt-BR', {dateStyle: 'short', timeStyle: 'short'});
@@ -1037,7 +1229,8 @@ function baseDeConhecimento(){
   const partes = rs.map(r => { const c = bloco(r, true); if (total + c.length < LIM){ total += c.length; return c; } const b = bloco(r, false); total += b.length; return b; });
   const ns = notas.slice(0, 400).map(n => `- ${br(n.dia)}: ${n.texto}`).join('\n');
   const cs = contas.map(c => `- ${c.nome}: ${reais(c.valor)}, vence ${c.mensal ? 'todo dia ' + Number(c.venc.slice(8)) : br(c.venc)}${Object.keys(c.pagas || {}).length ? ' (pagas: ' + Object.keys(c.pagas).filter(k => c.pagas[k]).join(', ') + ')' : ''}`).join('\n');
-  return `Hoje é ${br(hoje())}.\n\n${partes.join('\n\n') || '(nenhuma reunião transcrita ainda)'}\n\n### ANOTAÇÕES\n${ns || '(nenhuma)'}\n\n### CONTAS\n${cs || '(nenhuma)'}`;
+  const cps = comps.slice(0, 500).map(c => `- ${br(c.dia)}: ${c.nome}${c.valor ? ', ' + reais(c.valor) : ''}${c.banco ? ', ' + c.banco : ''} (pasta ${pastas.find(p => p.id === c.pasta)?.nome || ''})`).join('\n');
+  return `Hoje é ${br(hoje())}.\n\n${partes.join('\n\n') || '(nenhuma reunião transcrita ainda)'}\n\n### ANOTAÇÕES\n${ns || '(nenhuma)'}\n\n### CONTAS\n${cs || '(nenhuma)'}\n\n### COMPROVANTES GUARDADOS\n${cps || '(nenhum)'}`;
 }
 function mdLeve(t){
   // negrito, listas e parágrafos; [[id]] vira botão da reunião
@@ -1113,12 +1306,14 @@ function renderBusca(){
   const rs = reunioes.filter(r => [r.titulo, r.resumo, r.transcricao, r.notas, ...(r.tarefas || []), ...(r.decisoes || [])].join(' ').toLowerCase().includes(q));
   const ns = notas.filter(n => n.texto.toLowerCase().includes(q));
   const cs = contas.filter(c => c.nome.toLowerCase().includes(q));
+  const cps = comps.filter(c => [c.nome, c.banco].join(' ').toLowerCase().includes(q));
   p.hidden = false;
   p.innerHTML = `<h2>Resultados para “${esc(q)}”</h2>
     ${rs.length ? '<div class="sub">Reuniões</div>' + rs.map(r => itemReuniao(r).replace('<b>', `<b><span class="muted">${br(r.dia)}</span> `)).join('') : ''}
     ${cs.length ? '<div class="sub">Contas</div>' + cs.map(c => `<button class="mtg" data-ir-conta="${mesDe(c.venc)}"><b>${esc(c.nome)}</b><span class="muted">${reais(c.valor)} · vence ${br(c.venc)}${c.mensal ? ' · todo mês' : ''}</span></button>`).join('') : ''}
     ${ns.length ? '<div class="sub">Anotações</div>' + ns.map(itemNota).join('') : ''}
-    ${!rs.length && !ns.length && !cs.length ? '<div class="empty">Nada encontrado.</div>' : ''}`;
+    ${cps.length ? '<div class="sub">Comprovantes</div>' + cps.map(c => `<button class="mtg" data-ver-comp="${c.id}"><b>🧾 ${esc(c.nome)}</b><span class="muted">${br(c.dia)}${c.valor ? ' · ' + reais(c.valor) : ''} · ${esc(pastas.find(p => p.id === c.pasta)?.nome || '')}</span></button>`).join('') : ''}
+    ${!rs.length && !ns.length && !cs.length && !cps.length ? '<div class="empty">Nada encontrado.</div>' : ''}`;
   p.querySelectorAll('[data-ir-conta]').forEach(b => b.onclick = () => { cMes = b.dataset.irConta; aba = 'contas'; $('#busca').value = ''; render(); });
 }
 let buscaT; $('#busca').oninput = () => { clearTimeout(buscaT); buscaT = setTimeout(() => { abertaId = null; render(); }, 200); };
@@ -1472,6 +1667,16 @@ async function sincronizar(){
       } catch (e) { if (e.status !== 422) throw e; } // 422 = já existe
       r.audioNaNuvem = true; await put('reunioes', r); clearTimeout(syncT);
     }
+    // 1b. sobe os arquivos dos comprovantes
+    for (const c of await all('comprovantes')){
+      if (c.naNuvem) continue;
+      const blob = await get('arquivos', c.id); if (!blob) continue;
+      mostrarSync('☁ enviando comprovante…');
+      try {
+        await gh(c.arquivo, {method: 'PUT', body: JSON.stringify({message: 'comprovante ' + c.dia, content: bytesB64(new Uint8Array(await blob.arrayBuffer()))})});
+      } catch (e) { if (e.status !== 422) throw e; }
+      c.naNuvem = true; await put('comprovantes', c); clearTimeout(syncT);
+    }
     // 2. junta o que está aqui com o que está na nuvem e grava nos dois lados
     for (let tentativa = 0; tentativa < 3; tentativa++){
       const res = await gh('dados.json');
@@ -1488,7 +1693,7 @@ async function sincronizar(){
       await putRaw('meta', junto.apagados, 'apagados');
       for (const st of SYNC){
         const ids = new Set(junto[st].map(x => x.id));
-        for (const x of local[st]) if (!ids.has(x.id)){ await delRaw(st, x.id); if (st === 'reunioes') await delRaw('audios', x.id); }
+        for (const x of local[st]) if (!ids.has(x.id)){ await delRaw(st, x.id); if (st === 'reunioes') await delRaw('audios', x.id); if (st === 'comprovantes') await delRaw('arquivos', x.id); }
         const porId = new Map(local[st].map(x => [x.id, x]));
         for (const x of junto[st]){ const y = porId.get(x.id); if (!y || y.atualizado !== x.atualizado) await putRaw(st, x); }
       }
@@ -1496,6 +1701,10 @@ async function sincronizar(){
       for (const id of Object.keys(junto.apagados)) if (id[0] === 'r' && !remoto.apagados?.[id]){
         const r = (remoto.reunioes || []).find(r => r.id === id);
         if (r?.audioNaNuvem && r.audio){ try { const f = await (await gh(r.audio))?.json(); if (f) await gh(r.audio, {method: 'DELETE', body: JSON.stringify({message: 'apaga áudio', sha: f.sha})}); } catch {} }
+      }
+      for (const id of Object.keys(junto.apagados)) if (id.startsWith('cp') && !remoto.apagados?.[id]){
+        const c = (remoto.comprovantes || []).find(c => c.id === id);
+        if (c?.naNuvem && c.arquivo){ try { const f = await (await gh(c.arquivo))?.json(); if (f) await gh(c.arquivo, {method: 'DELETE', body: JSON.stringify({message: 'apaga comprovante', sha: f.sha})}); } catch {} }
       }
       // grava na nuvem, se mudou
       const novo = JSON.stringify({versao: 1, ...junto});
@@ -1510,6 +1719,7 @@ async function sincronizar(){
     reunioes = (await all('reunioes')).sort((a,b) => b.inicio - a.inicio);
     notas = (await all('anotacoes')).sort((a,b) => b.dia.localeCompare(a.dia) || b.criada - a.criada);
     contas = await all('contas');
+    await carregarComps();
     // não redesenha enquanto a pessoa digita, ouve um áudio ou está nas configurações
     const ocupado = document.activeElement?.matches?.('textarea,input:not([type=checkbox])') ||
       [...document.querySelectorAll('audio')].some(a => !a.paused) || $('#dlgConfig').open;
@@ -1530,6 +1740,17 @@ async function obterAudio(r){
     const res = await gh(r.audio, {}, true); if (!res) return null;
     blob = new Blob([await res.arrayBuffer()], {type: r.tipo || 'audio/webm'});
     await putRaw('audios', blob, r.id);
+  } catch { return null; }
+  return blob;
+}
+
+async function obterArquivo(c){
+  let blob = await get('arquivos', c.id);
+  if (blob || !c.naNuvem || !ghPronto()) return blob;
+  try {
+    const res = await gh(c.arquivo, {}, true); if (!res) return null;
+    blob = new Blob([await res.arrayBuffer()], {type: c.tipo || 'application/octet-stream'});
+    await putRaw('arquivos', blob, c.id);
   } catch { return null; }
   return blob;
 }
