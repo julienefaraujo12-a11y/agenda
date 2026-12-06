@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icone-180.png">
 <link rel="icon" href="icone-192.png">
-<meta name="versao" content="2026-12-05c">
+<meta name="versao" content="2026-12-06a">
 <meta name="theme-color" content="#0f0e10">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -96,6 +96,15 @@ header{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content
 .hoje button{min-height:36px;padding:5px 12px;border-radius:99px;font-size:14px;background:var(--card);border-color:var(--fio)}
 .hoje button i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;vertical-align:1px;background:var(--c)}
 nav.main{display:flex;gap:6px;margin-bottom:18px;overflow-x:auto}
+@media(max-width:520px){nav.main{flex-wrap:wrap}nav.main button{flex:1 1 auto;padding:8px 12px}}
+.chat{display:flex;flex-direction:column;gap:12px;min-height:200px}
+.bal{max-width:88%;padding:12px 15px;border-radius:18px;line-height:1.55;overflow-wrap:anywhere}
+.bal.eu{align-self:flex-end;background:var(--grad);color:var(--grad-ink);border-bottom-right-radius:6px}
+.bal.ia{align-self:flex-start;background:var(--card2);border:1px solid var(--line);border-bottom-left-radius:6px}
+.bal.ia p{margin:0 0 8px}.bal.ia p:last-child{margin:0}.bal.ia ul{margin:4px 0 8px;padding-left:20px}
+.fonte{display:inline-block;margin:2px 4px 0 0;padding:2px 10px;border-radius:99px;font-size:13px;background:var(--soft);color:var(--acc);border:1px solid var(--fio);cursor:pointer;min-height:0}
+.sugs{display:flex;flex-wrap:wrap;gap:8px}.sugs button{min-height:36px;padding:6px 12px;border-radius:99px;font-size:14px}
+.chatform{display:flex;gap:8px;align-items:flex-end}.chatform textarea{min-height:48px;height:48px;resize:none;flex:1}.chatform button{flex:none}
 nav.main button{border-radius:99px;font-weight:500;padding:8px 20px;background:transparent;letter-spacing:.02em}
 nav.main button.on{background:var(--grad);color:var(--grad-ink);border-color:transparent}
 .grid{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:20px;align-items:start}
@@ -235,6 +244,7 @@ dialog::backdrop{background:#0008}
     <button data-aba="reunioes">Reuniões</button>
     <button data-aba="contas">Contas</button>
     <button data-aba="anotacoes">Anotações</button>
+    <button data-aba="perguntar">✨ Perguntar</button>
   </nav>
 
   <div id="avisoChave" class="msg err" hidden style="margin-bottom:16px">
@@ -314,6 +324,20 @@ dialog::backdrop{background:#0008}
         <label>Vencimento<input id="cVenc" type="date" required></label>
         <label class="row" style="grid-column:1/-1;gap:10px;cursor:pointer"><input id="cMensal" type="checkbox"> Repete todo mês</label>
         <button class="pri" style="grid-column:1/-1">Adicionar conta</button>
+      </form>
+    </section>
+  </div>
+
+  <!-- ======== PERGUNTAR ======== -->
+  <div class="stack" id="abaPerguntar" hidden style="max-width:820px">
+    <section class="card stack">
+      <div><h2>Pergunte às suas reuniões</h2><p class="muted" style="margin:4px 0 0">O Gemini lê suas reuniões, anotações e contas e responde. Toque no nome de uma reunião na resposta para abrir.</p></div>
+      <div class="chat" id="chat"></div>
+      <div class="sugs" id="chatSugs"></div>
+      <form class="chatform" id="chatForm">
+        <textarea id="chatTxt" placeholder="Pergunte algo…" enterkeyhint="send"></textarea>
+        <button type="button" id="chatMic" title="Falar a pergunta">🎤</button>
+        <button class="pri" id="chatEnviar" aria-label="Perguntar" style="flex:none">➤</button>
       </form>
     </section>
   </div>
@@ -534,7 +558,7 @@ function ocorrencias(mes){
 
 /* ---------- navegação ---------- */
 $('#nav').onclick = e => { const b = e.target.closest('[data-aba]'); if (b){ aba = b.dataset.aba; history.replaceState(null, '', '#' + aba); render(); } };
-const h0 = location.hash.slice(1); if (['reunioes','contas','anotacoes'].includes(h0)) aba = h0;
+const h0 = location.hash.slice(1); if (['reunioes','contas','anotacoes','perguntar'].includes(h0)) aba = h0;
 
 /* ---------- saudação e resumo do dia ---------- */
 const nome = () => (ls.get('nome') || 'Juliene').trim();
@@ -567,12 +591,14 @@ function render(){
   $('#abaReunioes').hidden = buscando || aba !== 'reunioes';
   $('#abaContas').hidden = buscando || aba !== 'contas';
   $('#abaAnotacoes').hidden = buscando || aba !== 'anotacoes';
+  $('#abaPerguntar').hidden = buscando || aba !== 'perguntar';
   $('#avisoChave').hidden = !!ls.get('gemini_chave') || aba === 'contas';
   renderBusca();
   if (buscando) return;
   if (aba === 'reunioes'){ renderCal(); $('#painelDia').hidden = !!abertaId; if (!abertaId) renderDia(); renderReuniao(); }
   if (aba === 'contas') renderContas();
   if (aba === 'anotacoes') renderNotas();
+  if (aba === 'perguntar') renderChat();
 }
 
 /* ---------- calendário ---------- */
@@ -994,6 +1020,90 @@ dia = dia do vencimento (1 a 31) quando for mensal ou quando só disser o dia; d
   };
   cRec.start(); b.classList.add('micon'); b.innerHTML = '■ Parar<small>Fale a conta agora e toque em Parar</small>';
   box.hidden = false; box.innerHTML = '<p class="muted" style="margin:0">Ouvindo… fale nome, dia e valor.</p>';
+};
+
+/* ---------- perguntar às reuniões ---------- */
+const conversa = []; let pensando = false;
+const dataBr = t => new Date(t).toLocaleString('pt-BR', {dateStyle: 'short', timeStyle: 'short'});
+function baseDeConhecimento(){
+  const rs = reunioes.filter(r => r.resumo || r.transcricao || r.notas).sort((a, b) => b.inicio - a.inicio);
+  const bloco = (r, comTx) => [`### REUNIÃO [[${r.id}]] · ${dataBr(r.inicio)} · ${r.titulo || 'Reunião'}`,
+    r.participantes?.length ? 'Participantes: ' + r.participantes.join(', ') : '', r.resumo ? 'Resumo: ' + r.resumo : '',
+    r.decisoes?.length ? 'Decisões:\n' + r.decisoes.map(x => '- ' + x).join('\n') : '',
+    r.tarefas?.length ? 'Tarefas:\n' + r.tarefas.map(x => '- ' + x).join('\n') : '',
+    r.notas?.trim() ? 'Minhas anotações: ' + r.notas.trim() : '', comTx && r.transcricao ? 'Transcrição:\n' + r.transcricao : ''].filter(Boolean).join('\n');
+  // cabe muita coisa no Gemini; se passar do limite, as reuniões mais antigas vão só com o resumo
+  let total = 0; const LIM = 1500000;
+  const partes = rs.map(r => { const c = bloco(r, true); if (total + c.length < LIM){ total += c.length; return c; } const b = bloco(r, false); total += b.length; return b; });
+  const ns = notas.slice(0, 400).map(n => `- ${br(n.dia)}: ${n.texto}`).join('\n');
+  const cs = contas.map(c => `- ${c.nome}: ${reais(c.valor)}, vence ${c.mensal ? 'todo dia ' + Number(c.venc.slice(8)) : br(c.venc)}${Object.keys(c.pagas || {}).length ? ' (pagas: ' + Object.keys(c.pagas).filter(k => c.pagas[k]).join(', ') + ')' : ''}`).join('\n');
+  return `Hoje é ${br(hoje())}.\n\n${partes.join('\n\n') || '(nenhuma reunião transcrita ainda)'}\n\n### ANOTAÇÕES\n${ns || '(nenhuma)'}\n\n### CONTAS\n${cs || '(nenhuma)'}`;
+}
+function mdLeve(t){
+  // negrito, listas e parágrafos; [[id]] vira botão da reunião
+  const linhas = esc(t).split('\n'); let html = '', lista = false;
+  for (let l of linhas){
+    l = l.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+    if (/^\s*[-*•]\s+/.test(l)){ if (!lista){ html += '<ul>'; lista = true; } html += '<li>' + l.replace(/^\s*[-*•]\s+/, '') + '</li>'; continue; }
+    if (lista){ html += '</ul>'; lista = false; }
+    if (l.trim()) html += '<p>' + l + '</p>';
+  }
+  if (lista) html += '</ul>';
+  return html.replace(/\[\[(r[\w-]+)\]\]/g, (m, id) => { const r = reunioes.find(x => x.id === id);
+    return r ? `<button type="button" class="fonte" data-abrir="${id}">🧜‍♀️ ${esc(r.titulo || 'Reunião')} · ${br(r.dia).slice(0, 5)}</button>` : ''; });
+}
+function renderChat(){
+  const c = $('#chat');
+  c.innerHTML = (conversa.length ? '' : `<div class="empty">${reunioes.some(r => r.resumo) ? 'Pergunte qualquer coisa sobre suas reuniões. 💬' : 'Quando você tiver reuniões transcritas, dá para perguntar sobre elas aqui.'}</div>`) +
+    conversa.map(m => `<div class="bal ${m.quem}">${m.quem === 'eu' ? esc(m.texto) : mdLeve(m.texto)}</div>`).join('') +
+    (pensando ? '<div class="bal ia"><span class="spin"></span>Procurando nas suas reuniões…</div>' : '');
+  const sug = ['Quais tarefas estão comigo?', 'Resume minhas reuniões desta semana', 'O que foi decidido na última reunião?', 'Quais contas vencem este mês?'];
+  $('#chatSugs').innerHTML = conversa.length ? '<button type="button" id="chatLimpar">Nova conversa</button>' : sug.map(t => `<button type="button" data-sug="${esc(t)}">${esc(t)}</button>`).join('');
+  $('#chatEnviar').disabled = pensando;
+}
+$('#chat').onclick = e => { const b = e.target.closest('[data-abrir]'); if (b){ aba = 'reunioes'; abrir(b.dataset.abrir); } };
+$('#chatSugs').onclick = e => {
+  if (e.target.closest('#chatLimpar')){ conversa.length = 0; renderChat(); return; }
+  const b = e.target.closest('[data-sug]'); if (b){ $('#chatTxt').value = b.dataset.sug; perguntar(); }
+};
+$('#chatForm').onsubmit = e => { e.preventDefault(); perguntar(); };
+$('#chatTxt').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); perguntar(); } };
+async function perguntar(){
+  const q = $('#chatTxt').value.trim(); if (!q || pensando) return;
+  if (!ls.get('gemini_chave')){ $('#dlgConfig').showModal(); return; }
+  $('#chatTxt').value = ''; conversa.push({quem: 'eu', texto: q}); pensando = true; renderChat();
+  const hist = conversa.slice(-9, -1).map(m => (m.quem === 'eu' ? 'Pergunta: ' : 'Resposta: ') + m.texto).join('\n\n');
+  const instr = `Você é a assistente pessoal de ${nome()}. Responda em português do Brasil, de forma curta, simpática e direta, usando SÓ as informações abaixo (reuniões, anotações e contas dela).
+Sempre que usar algo de uma reunião, cite a reunião escrevendo o código dela exatamente como aparece, por exemplo [[r123abc]], logo depois da informação. Não invente datas, nomes nem números. Se a resposta não estiver nas informações, diga que não encontrou nas reuniões.
+Use listas com "- " quando houver vários itens e **negrito** para o que for mais importante.`;
+  try {
+    const j = await gemini([{text: instr + '\n\n===== INFORMAÇÕES =====\n' + baseDeConhecimento() + '\n===== FIM =====\n\n' + (hist ? 'Conversa até agora:\n' + hist + '\n\n' : '') + 'Pergunta: ' + q}],
+      {maxOutputTokens: 4096}, 120);
+    const t = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
+    conversa.push({quem: 'ia', texto: t || 'Não consegui responder agora. Tente de novo.'});
+  } catch (e) { conversa.push({quem: 'ia', texto: 'Não deu para perguntar ao Gemini: ' + (e.message || e)}); }
+  pensando = false; renderChat();
+  $('#chat').lastElementChild?.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+}
+let qRec;
+$('#chatMic').onclick = async () => {
+  const b = $('#chatMic');
+  if (qRec && qRec.state === 'recording'){ qRec.stop(); return; }
+  if (!ls.get('gemini_chave')){ $('#dlgConfig').showModal(); return; }
+  let st; try { st = await navigator.mediaDevices.getUserMedia({audio: true}); } catch { return; }
+  const mime = tipos.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+  qRec = new MediaRecorder(st, mime ? {mimeType: mime} : {}); const pd = [];
+  qRec.ondataavailable = e => e.data.size && pd.push(e.data);
+  qRec.onstop = async () => {
+    st.getTracks().forEach(t => t.stop()); b.classList.remove('micon'); b.textContent = '…';
+    try {
+      const blob = new Blob(pd, {type: qRec.mimeType || 'audio/webm'});
+      const j = await gemini([{inline_data: {mime_type: blob.type.split(';')[0], data: await b64(blob)}}, {text: 'Transcreva esta pergunta em português, exatamente como foi dita. Responda só com o texto.'}]);
+      $('#chatTxt').value = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
+      b.textContent = '🎤'; perguntar();
+    } catch { b.textContent = '🎤'; }
+  };
+  qRec.start(); b.classList.add('micon'); b.textContent = '■';
 };
 
 /* ---------- busca ---------- */
