@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icone-180.png">
 <link rel="icon" href="icone-192.png">
-<meta name="versao" content="2026-12-06c">
+<meta name="versao" content="2026-12-07a">
 <meta name="theme-color" content="#0f0e10">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -281,6 +281,16 @@ dialog::backdrop{background:#0008}
           <label class="muted" style="cursor:pointer"><input id="arquivo" type="file" accept="audio/*,video/*,.vtt,.txt,.docx,text/vtt,text/plain" hidden><u>ou enviar áudio / transcrição do Teams</u></label>
         </div>
         <p class="muted" id="recInfo" style="margin:0">Deixe esta aba aberta enquanto grava.</p>
+        <button id="btnBloq" class="pc" hidden>🔒 Gravar com a tela bloqueada<small>Grava pelo Gravador do celular e depois traz para cá</small></button>
+        <div id="boxBloq" class="msg" hidden style="background:var(--soft2);text-align:left">
+          <ol style="margin:0;padding-left:20px;display:grid;gap:6px">
+            <li>Abra o app <b>Gravador</b> do iPhone e toque no botão vermelho. Pode bloquear a tela e até usar outros apps.</li>
+            <li>No fim, toque na gravação, depois em <b>•••</b> → <b>Salvar em Arquivos</b>.</li>
+            <li>Volte aqui e toque no botão abaixo. Escolha a gravação e o Gemini transcreve igualzinho.</li>
+          </ol>
+          <button type="button" id="btnEscolherGrav" class="pri" style="margin-top:10px;width:100%">Escolher a gravação</button>
+          <p class="muted" style="margin:8px 0 0;font-size:13px">Dica: em Ajustes → Central de Controle, adicione o <b>Gravador</b>. Aí é só puxar a central e tocar para gravar.</p>
+        </div>
         <button id="btnPc" class="pc" hidden>🎧 Gravar reunião do computador<small>Teams, Meet, Zoom: grava o som da reunião e o seu microfone, mesmo de fone</small></button>
       </section>
 
@@ -1409,6 +1419,9 @@ let fontes = [];
 $('#btnRec').onclick = () => rec && rec.state !== 'inactive' ? parar() : iniciar(false);
 $('#btnPc').onclick = () => rec && rec.state !== 'inactive' ? parar() : iniciar(true);
 $('#btnPc').hidden = !navigator.mediaDevices?.getDisplayMedia || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+$('#btnBloq').hidden = !/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+$('#btnBloq').onclick = () => { $('#boxBloq').hidden = !$('#boxBloq').hidden; };
+$('#btnEscolherGrav').onclick = () => $('#arquivo').click();
 const pararTudo = () => fontes.forEach(s => s.getTracks().forEach(t => t.stop()));
 async function iniciar(doPc){
   fontes = [];
