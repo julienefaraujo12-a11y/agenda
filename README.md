@@ -1,11 +1,11 @@
 # Agenda
 
-App pessoal com **Reuniões** (grava e transcreve com o Gemini), **Contas** do mês e **Anotações** por data.
+App pessoal com **Reuniões** (grava e transcreve com o Gemini), **Contas** do mês, **Cofrinho** (desafio dos 140 quadradinhos para juntar R$ 9.000 em 2027) e **Anotações** por data.
 Funciona no celular e no notebook, com os dados sincronizados.
 
 - **Link do app:** https://julienefaraujo12-a11y.github.io/agenda/
 - **Este repositório tem só o código.** Nenhuma chave ou dado fica aqui.
-- **Os dados** (contas, anotações, reuniões e áudios) ficam no repositório **privado** `agenda-dados`.
+- **Os dados** (contas, cofrinho, anotações, reuniões e áudios) ficam no repositório **privado** `agenda-dados`.
 - **As chaves** (Gemini e GitHub) ficam só no navegador de cada aparelho.
 
 ## Configuração (uma vez só)

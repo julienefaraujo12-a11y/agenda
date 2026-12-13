@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icone-180.png">
 <link rel="icon" href="icone-192.png">
-<meta name="versao" content="2026-12-07a">
+<meta name="versao" content="2026-12-13a">
 <meta name="theme-color" content="#0f0e10">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -196,6 +196,13 @@ dialog::backdrop{background:#0008}
 .conta .v{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .form-c{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:end}
 @media(max-width:600px){.form-c{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.form-c .nome{grid-column:1/-1}.sum b{font-size:18px}}
+/* cofrinho: desafio dos 140 quadradinhos */
+.cofre-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+.cofre-grid button{padding:0;min-height:0;aspect-ratio:1;border-radius:10px;background:var(--bg);color:var(--acc);font-weight:700;font-variant-numeric:tabular-nums;font-size:clamp(12px,2.6vw,17px)}
+:root[data-tema=fofo] .cofre-grid button{border-radius:10px}
+.cofre-grid button.on{background:var(--grad);color:var(--grad-ink);border-color:transparent;text-decoration:line-through}
+.cofre-grid button.sorteado{outline:3px solid var(--ok);outline-offset:1px}
+@media(max-width:420px){.cofre-grid{gap:4px}}
 /* anotações */
 .nota{padding:12px 14px;border-radius:12px;background:var(--bg)}
 .nota+.nota{margin-top:8px}
@@ -257,6 +264,7 @@ dialog::backdrop{background:#0008}
   <nav class="main" id="nav">
     <button data-aba="reunioes">Reuniões</button>
     <button data-aba="contas">Contas</button>
+    <button data-aba="cofrinho">💰 Cofrinho</button>
     <button data-aba="anotacoes">Anotações</button>
     <button data-aba="perguntar">✨ Perguntar</button>
   </nav>
@@ -363,6 +371,29 @@ dialog::backdrop{background:#0008}
         <label class="row" style="grid-column:1/-1;gap:10px;cursor:pointer"><input id="cImp" type="checkbox"> ⭐ Importante: guardar comprovantes e acompanhar as parcelas (financiamento, construtora…)</label>
         <button class="pri" style="grid-column:1/-1">Adicionar conta</button>
       </form>
+    </section>
+  </div>
+
+  <!-- ======== COFRINHO ======== -->
+  <div class="stack" id="abaCofrinho" hidden>
+    <section class="card stack">
+      <div>
+        <h2>💰 R$ 9.000 em 2027</h2>
+        <p class="muted" style="margin:4px 0 0">Cada quadradinho é um valor em reais: guardou R$ 45, toque no <b>45</b> para pintar. Pode fora de ordem — no mês bom, pinte os grandes; no mês apertado, os pequenos. Tocou errado? Toque de novo para desfazer.</p>
+      </div>
+      <div class="sum">
+        <div><small>Já guardou</small><b id="cofreGuardado" style="color:var(--ok)"></b></div>
+        <div><small>Falta para R$ 9.000</small><b id="cofreFalta" style="color:var(--acc)"></b></div>
+        <div><small>Quadradinhos</small><b id="cofreQtd"></b></div>
+      </div>
+      <div class="bar"><i id="cofreBar"></i></div>
+      <p class="muted" id="cofreInfo" style="margin:0"></p>
+      <div class="row">
+        <button type="button" id="cofreSortear">🎲 Sortear um quadradinho</button>
+        <span class="muted" id="cofreSorteio"></span>
+      </div>
+      <div class="cofre-grid" id="cofreGrid"></div>
+      <p class="muted" style="margin:0">Completando os 140 quadradinhos, você junta <b>R$ 9.870</b> — passa um pouquinho da meta. 😉</p>
     </section>
   </div>
 
@@ -560,7 +591,7 @@ const mesDe = k => k.slice(0, 7);
 let dbp;
 function db(){
   return dbp ??= new Promise((ok, no) => {
-    const r = indexedDB.open('reunioes', 4);
+    const r = indexedDB.open('reunioes', 5);
     r.onupgradeneeded = () => {
       const d = r.result, n = d.objectStoreNames;
       if (!n.contains('reunioes')) d.createObjectStore('reunioes', {keyPath: 'id'});
@@ -572,6 +603,7 @@ function db(){
       if (!n.contains('comprovantes')) d.createObjectStore('comprovantes', {keyPath: 'id'});
       if (!n.contains('pastas')) d.createObjectStore('pastas', {keyPath: 'id'});
       if (!n.contains('arquivos')) d.createObjectStore('arquivos');
+      if (!n.contains('cofrinho')) d.createObjectStore('cofrinho', {keyPath: 'id'});
     };
     r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
   });
@@ -587,7 +619,7 @@ async function tx(store, mode, fn){
 const putRaw = (st, v, k) => tx(st, 'readwrite', s => s.put(v, k));
 const delRaw = (st, k) => tx(st, 'readwrite', s => s.delete(k));
 const get = (st, k) => tx(st, 'readonly', s => s.get(k));
-const SYNC = ['reunioes', 'anotacoes', 'contas', 'comprovantes', 'pastas'];
+const SYNC = ['reunioes', 'anotacoes', 'contas', 'comprovantes', 'pastas', 'cofrinho'];
 /* toda mudança feita pela pessoa ganha data de atualização e vai para a nuvem */
 async function put(st, v, k){
   if (SYNC.includes(st)){ v.atualizado = Date.now(); agendarSync(); }
@@ -604,7 +636,7 @@ const all = st => tx(st, 'readonly', s => s.getAll());
 const allKeys = st => tx(st, 'readonly', s => s.getAllKeys());
 
 /* ---------- estado ---------- */
-let reunioes = [], notas = [], contas = [], comps = [], pastas = [];
+let reunioes = [], notas = [], contas = [], comps = [], pastas = [], cofrinho = [];
 let aba = 'reunioes', diaSel = hoje(), mesVis = new Date(), cMes = mesDe(hoje());
 mesVis.setDate(1);
 let abertaId = null, abaSel = 'resumo';
@@ -619,6 +651,7 @@ async function carregar(){
   reunioes = (await all('reunioes')).sort((a,b) => b.inicio - a.inicio);
   notas = (await all('anotacoes')).sort((a,b) => b.dia.localeCompare(a.dia) || b.criada - a.criada);
   contas = await all('contas');
+  cofrinho = await all('cofrinho');
   await carregarComps();
   render();
 }
@@ -636,7 +669,7 @@ function ocorrencias(mes){
 
 /* ---------- navegação ---------- */
 $('#nav').onclick = e => { const b = e.target.closest('[data-aba]'); if (b){ aba = b.dataset.aba; history.replaceState(null, '', '#' + aba); render(); } };
-const h0 = location.hash.slice(1); if (['reunioes','contas','anotacoes','perguntar'].includes(h0)) aba = h0;
+const h0 = location.hash.slice(1); if (['reunioes','contas','cofrinho','anotacoes','perguntar'].includes(h0)) aba = h0;
 
 /* ---------- saudação e resumo do dia ---------- */
 const nome = () => (ls.get('nome') || 'Juliene').trim();
@@ -668,13 +701,15 @@ function render(){
   const buscando = !!$('#busca').value.trim();
   $('#abaReunioes').hidden = buscando || aba !== 'reunioes';
   $('#abaContas').hidden = buscando || aba !== 'contas';
+  $('#abaCofrinho').hidden = buscando || aba !== 'cofrinho';
   $('#abaAnotacoes').hidden = buscando || aba !== 'anotacoes';
   $('#abaPerguntar').hidden = buscando || aba !== 'perguntar';
-  $('#avisoChave').hidden = !!ls.get('gemini_chave') || aba === 'contas';
+  $('#avisoChave').hidden = !!ls.get('gemini_chave') || aba === 'contas' || aba === 'cofrinho';
   renderBusca();
   if (buscando) return;
   if (aba === 'reunioes'){ renderCal(); $('#painelDia').hidden = !!abertaId; if (!abertaId) renderDia(); renderReuniao(); }
   if (aba === 'contas'){ renderContas(); renderParc(); renderComps(); }
+  if (aba === 'cofrinho') renderCofrinho();
   if (aba === 'anotacoes') renderNotas();
   if (aba === 'perguntar') renderChat();
 }
@@ -979,6 +1014,54 @@ $('#formConta').onsubmit = async e => {
 };
 $('#cValor').oninput = () => $('#cValor').setCustomValidity('');
 $('#cVenc').value = hoje();
+
+/* ---------- cofrinho: desafio dos 140 quadradinhos (R$ 9.000 em 2027) ---------- */
+const COFRE_META = 9000, COFRE_TOTAL = 140; // 1 + 2 + ... + 140 = R$ 9.870
+let cofreSorteado = null;
+function renderCofrinho(){
+  const pintados = new Map(cofrinho.map(x => [x.valor, x]));
+  const guardado = cofrinho.reduce((s, x) => s + x.valor, 0);
+  $('#cofreGuardado').textContent = reais(guardado * 100);
+  $('#cofreFalta').textContent = reais(Math.max(0, COFRE_META - guardado) * 100);
+  $('#cofreQtd').textContent = pintados.size + ' de ' + COFRE_TOTAL;
+  $('#cofreBar').style.width = Math.min(100, guardado / COFRE_META * 100) + '%';
+  const ultimo = [...cofrinho].sort((a, b) => (b.atualizado || b.criada || 0) - (a.atualizado || a.criada || 0))[0];
+  $('#cofreInfo').textContent =
+    pintados.size === COFRE_TOTAL ? '🎉 Você completou todos os quadradinhos: R$ 9.870 guardados!' :
+    guardado >= COFRE_META ? '🎉 Meta de R$ 9.000 batida! O que pintar agora é bônus.' :
+    ultimo ? `Último guardado: ${reais(ultimo.valor * 100)} em ${br(ultimo.dia)}. Continue no seu ritmo, sem pressa. 💛` :
+    'Comece pelo valor que couber hoje — até o quadradinho de R$ 1 já conta. 💛';
+  let h = '';
+  for (let n = 1; n <= COFRE_TOTAL; n++){
+    const on = pintados.has(n);
+    h += `<button type="button" data-cofre="${n}" class="${on ? 'on' : ''}${n === cofreSorteado && !on ? ' sorteado' : ''}" aria-pressed="${on}" title="${on ? 'Guardado em ' + br(pintados.get(n).dia) + ' — toque para desfazer' : 'Toque quando guardar ' + reais(n * 100)}">${n}</button>`;
+  }
+  $('#cofreGrid').innerHTML = h;
+}
+$('#cofreGrid').onclick = async e => {
+  const b = e.target.closest('[data-cofre]'); if (!b) return;
+  const n = Number(b.dataset.cofre), id = 'cf-2027-' + n;
+  if (cofrinho.some(x => x.valor === n)){
+    await del('cofrinho', id);
+    cofrinho = cofrinho.filter(x => x.valor !== n);
+    $('#cofreSorteio').textContent = '';
+  } else {
+    const x = {id, valor: n, dia: hoje(), criada: Date.now()};
+    await put('cofrinho', x);
+    cofrinho.push(x);
+    if (cofreSorteado === n){ cofreSorteado = null; $('#cofreSorteio').textContent = '🎉 Guardado! Um a menos.'; }
+  }
+  renderCofrinho();
+};
+$('#cofreSortear').onclick = () => {
+  const livres = [];
+  for (let n = 1; n <= COFRE_TOTAL; n++) if (!cofrinho.some(x => x.valor === n)) livres.push(n);
+  if (!livres.length){ $('#cofreSorteio').textContent = 'Não sobrou nenhum: desafio completo! 🎉'; return; }
+  cofreSorteado = livres[Math.floor(Math.random() * livres.length)];
+  $('#cofreSorteio').textContent = `Saiu o ${cofreSorteado}: guardar ${reais(cofreSorteado * 100)}. Topa?`;
+  renderCofrinho();
+  document.querySelector(`[data-cofre="${cofreSorteado}"]`)?.scrollIntoView({behavior: 'smooth', block: 'center'});
+};
 
 /* ---------- anotações ---------- */
 function itemNota(n){
@@ -1684,7 +1767,7 @@ $('#formConfig').onsubmit = e => {
   ls.set('gh_token', $('#cfgToken').value.trim()); ls.set('gh_repo', $('#cfgRepo').value.trim()); render(); sincronizar(); };
 $('#btnBackup').onclick = async () => {
   const rs = await Promise.all((await all('reunioes')).map(async r => { const a = await get('audios', r.id); return {...r, audioDados: a ? {tipo: a.type, dados: await b64(a)} : null}; }));
-  baixar(new Blob([JSON.stringify({versao: 2, reunioes: rs, anotacoes: await all('anotacoes'), contas: await all('contas')})], {type: 'application/json'}), `backup-agenda-${hoje()}.json`);
+  baixar(new Blob([JSON.stringify({versao: 2, reunioes: rs, anotacoes: await all('anotacoes'), contas: await all('contas'), cofrinho: await all('cofrinho')})], {type: 'application/json'}), `backup-agenda-${hoje()}.json`);
 };
 $('#restaurar').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -1693,6 +1776,7 @@ $('#restaurar').onchange = async e => {
     for (const [k, v] of Object.entries(d.notas || {})) await put('notas', v, k);
     for (const n of d.anotacoes || []) await put('anotacoes', n);
     for (const c of d.contas || []) await put('contas', c);
+    for (const x of d.cofrinho || []) await put('cofrinho', x);
     for (const r of d.reunioes || []){
       const {audioDados: audio, ...meta} = r; await put('reunioes', meta);
       if (audio) await putRaw('audios', await (await fetch(`data:${audio.tipo};base64,${audio.dados}`)).blob(), r.id);
@@ -1816,6 +1900,7 @@ async function sincronizar(){
     reunioes = (await all('reunioes')).sort((a,b) => b.inicio - a.inicio);
     notas = (await all('anotacoes')).sort((a,b) => b.dia.localeCompare(a.dia) || b.criada - a.criada);
     contas = await all('contas');
+    cofrinho = await all('cofrinho');
     await carregarComps();
     // não redesenha enquanto a pessoa digita, ouve um áudio ou está nas configurações
     const ocupado = document.activeElement?.matches?.('textarea,input:not([type=checkbox])') ||
