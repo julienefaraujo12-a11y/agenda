@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icone-180.png">
 <link rel="icon" href="icone-192.png">
-<meta name="versao" content="2026-12-13a">
+<meta name="versao" content="2026-12-13b">
 <meta name="theme-color" content="#0f0e10">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -203,6 +203,19 @@ dialog::backdrop{background:#0008}
 .cofre-grid button.on{background:var(--grad);color:var(--grad-ink);border-color:transparent;text-decoration:line-through}
 .cofre-grid button.sorteado{outline:3px solid var(--ok);outline-offset:1px}
 @media(max-width:420px){.cofre-grid{gap:4px}}
+/* caixinha (eu + pai): separada do desafio dos quadradinhos */
+#cardCaixinha .sum b{font-size:clamp(17px,5vw,26px);white-space:normal;overflow-wrap:anywhere}
+.cx-campos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cx-tipo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cx-tipo button{min-height:52px;font-weight:700;border-radius:14px}
+.cx-tipo button.on{background:var(--grad);color:var(--grad-ink);border-color:transparent}
+.cx-grande{width:100%;min-height:54px;font-size:17px;border-radius:14px}
+#cxSimulacao.alerta{background:var(--softErro);color:var(--erro);font-weight:600}
+.cx-mov{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line)}
+.cx-mov:last-child{border-bottom:0}
+.cx-mov b{display:block;overflow-wrap:anywhere}
+.cx-mov .v{font-weight:800;white-space:nowrap}
+.cx-mov .v.pos{color:var(--ok)}.cx-mov .v.neg{color:var(--erro)}
 /* anotações */
 .nota{padding:12px 14px;border-radius:12px;background:var(--bg)}
 .nota+.nota{margin-top:8px}
@@ -376,8 +389,49 @@ dialog::backdrop{background:#0008}
 
   <!-- ======== COFRINHO ======== -->
   <div class="stack" id="abaCofrinho" hidden>
+    <section class="card stack" id="cardCaixinha">
+      <div>
+        <h2>🧰 Caixinha (eu + pai)</h2>
+        <p class="muted" style="margin:4px 0 0">O dinheiro guardado junto, numa caixinha só. Separada do desafio dos quadradinhos, que continua logo abaixo.</p>
+      </div>
+      <div class="sum">
+        <div><small>Saldo total</small><b id="cxTotal"></b></div>
+        <div><small>Parte do pai</small><b id="cxPaiResumo"></b></div>
+        <div><small>Minha parte</small><b id="cxMinha"></b></div>
+      </div>
+      <p class="msg err" id="cxAviso" hidden style="margin:0"></p>
+      <form id="formCaixaConfig" class="stack">
+        <div class="cx-campos">
+          <label>Saldo total que tem guardado (R$)<input id="cxSaldo" inputmode="decimal" placeholder="0,00"></label>
+          <label>Parte do pai (R$)<input id="cxPai" inputmode="decimal" placeholder="0,00"></label>
+        </div>
+        <button class="pri cx-grande">Salvar saldo e parte do pai</button>
+        <p class="muted" id="cxConfigInfo" style="margin:0">Digite quanto tem guardado no total e quanto é do seu pai. A sua parte o app calcula sozinho. Depois, os depósitos e retiradas ajustam o total automaticamente.</p>
+      </form>
+      <form id="formCaixaMov" class="stack">
+        <h3>Depósito ou retirada</h3>
+        <div class="cx-tipo">
+          <button type="button" id="cxTipoDeposito" class="on">⬆️ Depositar</button>
+          <button type="button" id="cxTipoRetirada">⬇️ Retirar</button>
+        </div>
+        <div class="cx-campos">
+          <label>Valor (R$)<input id="cxValor" inputmode="decimal" placeholder="0,00"></label>
+          <label>Data<input id="cxData" type="date"></label>
+        </div>
+        <label>Observação (opcional)<input id="cxObs" placeholder="Ex.: salário, conserto do carro…"></label>
+        <p class="msg" id="cxSimulacao" hidden style="margin:0"></p>
+        <button class="pri cx-grande" id="cxConfirmar">Confirmar depósito</button>
+        <p class="muted" style="margin:0">Se o depósito for do seu pai, ajuste também a “Parte do pai” acima.</p>
+      </form>
+      <div>
+        <h3>Histórico</h3>
+        <div id="cxHistorico"></div>
+      </div>
+    </section>
+
     <section class="card stack">
       <div>
+        <p class="eyebrow" style="margin:0">Desafio dos quadradinhos</p>
         <h2>💰 R$ 9.000 em 2027</h2>
         <p class="muted" style="margin:4px 0 0">Cada quadradinho é um valor em reais: guardou R$ 45, toque no <b>45</b> para pintar. Pode fora de ordem — no mês bom, pinte os grandes; no mês apertado, os pequenos. Tocou errado? Toque de novo para desfazer.</p>
       </div>
@@ -1018,14 +1072,17 @@ $('#cVenc').value = hoje();
 /* ---------- cofrinho: desafio dos 140 quadradinhos (R$ 9.000 em 2027) ---------- */
 const COFRE_META = 9000, COFRE_TOTAL = 140; // 1 + 2 + ... + 140 = R$ 9.870
 let cofreSorteado = null;
+const quadradinhos = () => cofrinho.filter(x => x.id?.startsWith('cf-2027-'));
 function renderCofrinho(){
-  const pintados = new Map(cofrinho.map(x => [x.valor, x]));
-  const guardado = cofrinho.reduce((s, x) => s + x.valor, 0);
+  renderCaixinha();
+  const quad = quadradinhos();
+  const pintados = new Map(quad.map(x => [x.valor, x]));
+  const guardado = quad.reduce((s, x) => s + x.valor, 0);
   $('#cofreGuardado').textContent = reais(guardado * 100);
   $('#cofreFalta').textContent = reais(Math.max(0, COFRE_META - guardado) * 100);
   $('#cofreQtd').textContent = pintados.size + ' de ' + COFRE_TOTAL;
   $('#cofreBar').style.width = Math.min(100, guardado / COFRE_META * 100) + '%';
-  const ultimo = [...cofrinho].sort((a, b) => (b.atualizado || b.criada || 0) - (a.atualizado || a.criada || 0))[0];
+  const ultimo = [...quad].sort((a, b) => (b.atualizado || b.criada || 0) - (a.atualizado || a.criada || 0))[0];
   $('#cofreInfo').textContent =
     pintados.size === COFRE_TOTAL ? '🎉 Você completou todos os quadradinhos: R$ 9.870 guardados!' :
     guardado >= COFRE_META ? '🎉 Meta de R$ 9.000 batida! O que pintar agora é bônus.' :
@@ -1041,9 +1098,9 @@ function renderCofrinho(){
 $('#cofreGrid').onclick = async e => {
   const b = e.target.closest('[data-cofre]'); if (!b) return;
   const n = Number(b.dataset.cofre), id = 'cf-2027-' + n;
-  if (cofrinho.some(x => x.valor === n)){
+  if (quadradinhos().some(x => x.valor === n)){
     await del('cofrinho', id);
-    cofrinho = cofrinho.filter(x => x.valor !== n);
+    cofrinho = cofrinho.filter(x => x.id !== id);
     $('#cofreSorteio').textContent = '';
   } else {
     const x = {id, valor: n, dia: hoje(), criada: Date.now()};
@@ -1055,12 +1112,133 @@ $('#cofreGrid').onclick = async e => {
 };
 $('#cofreSortear').onclick = () => {
   const livres = [];
-  for (let n = 1; n <= COFRE_TOTAL; n++) if (!cofrinho.some(x => x.valor === n)) livres.push(n);
+  for (let n = 1; n <= COFRE_TOTAL; n++) if (!quadradinhos().some(x => x.valor === n)) livres.push(n);
   if (!livres.length){ $('#cofreSorteio').textContent = 'Não sobrou nenhum: desafio completo! 🎉'; return; }
   cofreSorteado = livres[Math.floor(Math.random() * livres.length)];
   $('#cofreSorteio').textContent = `Saiu o ${cofreSorteado}: guardar ${reais(cofreSorteado * 100)}. Topa?`;
   renderCofrinho();
   document.querySelector(`[data-cofre="${cofreSorteado}"]`)?.scrollIntoView({behavior: 'smooth', block: 'center'});
+};
+
+/* ---------- caixinha (eu + pai): separada do desafio ----------
+   Fica na mesma gaveta 'cofrinho' (que já sincroniza e entra no backup),
+   mas com registros próprios: 'caixa-config' (saldo base + parte do pai)
+   e um registro por depósito/retirada. Valores em centavos. */
+const parseReais = v => {
+  const t = String(v ?? '').trim().replace(/[^\d,.-]/g, '');
+  if (!t) return NaN;
+  const n = parseFloat(t.replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
+  return isFinite(n) ? Math.round(n * 100) : NaN;
+};
+const fmtInput = c => (c / 100).toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const caixaConfig = () => cofrinho.find(x => x.id === 'caixa-config') || {saldoBase: 0, partePai: 0};
+const caixaMovs = () => cofrinho.filter(x => x.tipo === 'deposito' || x.tipo === 'retirada')
+  .sort((a, b) => b.dia.localeCompare(a.dia) || (b.criada || 0) - (a.criada || 0));
+const caixaLiquido = () => caixaMovs().reduce((s, x) => s + (x.tipo === 'deposito' ? x.valorCentavos : -x.valorCentavos), 0);
+const caixaSaldo = () => (caixaConfig().saldoBase || 0) + caixaLiquido();
+let cxTipo = 'deposito', cxConfigEditando = false;
+
+function renderCaixinha(){
+  const total = caixaSaldo(), pai = caixaConfig().partePai || 0, minha = total - pai;
+  $('#cxTotal').textContent = reais(total);
+  $('#cxPaiResumo').textContent = reais(pai);
+  $('#cxMinha').textContent = reais(minha);
+  $('#cxMinha').style.color = minha < 0 ? 'var(--erro)' : 'var(--ok)';
+  const aviso = $('#cxAviso');
+  aviso.hidden = !(total < 0 || minha < 0);
+  aviso.textContent = total < 0
+    ? `⚠️ O saldo total está negativo (${reais(total)}). Confira o saldo e o histórico.`
+    : minha < 0 ? `⚠️ A parte do pai está maior que o saldo total: a sua parte está negativa em ${reais(-minha)}.` : '';
+  if (!cxConfigEditando){
+    $('#cxSaldo').value = fmtInput(total);
+    $('#cxPai').value = fmtInput(pai);
+  }
+  if (!$('#cxData').value) $('#cxData').value = hoje();
+  const movs = caixaMovs();
+  $('#cxHistorico').innerHTML = !movs.length
+    ? '<div class="empty">Nenhum depósito ou retirada ainda.</div>'
+    : movs.map(x => `<div class="cx-mov">
+        <div><b>${x.tipo === 'deposito' ? '⬆️ Depósito' : '⬇️ Retirada'}${x.obs ? ' · ' + esc(x.obs) : ''}</b>
+        <span class="muted">${br(x.dia)}</span></div>
+        <span class="v ${x.tipo === 'deposito' ? 'pos' : 'neg'}">${x.tipo === 'deposito' ? '+' : '−'} ${reais(x.valorCentavos)}</span>
+        <button type="button" class="mini del" data-cx-apagar="${esc(x.id)}" title="Apagar lançamento">✕</button>
+      </div>`).join('');
+  atualizarSimulacaoCaixa();
+}
+function atualizarSimulacaoCaixa(){
+  const v = parseReais($('#cxValor').value), total = caixaSaldo(), pai = caixaConfig().partePai || 0, minha = total - pai;
+  const box = $('#cxSimulacao'), btn = $('#cxConfirmar');
+  box.classList.remove('alerta');
+  if (!isFinite(v) || v <= 0){
+    box.hidden = true; btn.disabled = true;
+    btn.textContent = cxTipo === 'deposito' ? 'Confirmar depósito' : 'Confirmar retirada';
+    return;
+  }
+  box.hidden = false;
+  if (cxTipo === 'deposito'){
+    box.textContent = `Se depositar ${reais(v)}, o total fica ${reais(total + v)} e a minha parte fica ${reais(minha + v)}.`;
+    btn.disabled = false; btn.textContent = 'Confirmar depósito';
+  } else if (v > total){
+    box.classList.add('alerta');
+    box.textContent = `⚠️ Não dá para retirar ${reais(v)}: só tem ${reais(total)} na caixinha.`;
+    btn.disabled = true; btn.textContent = 'Confirmar retirada';
+  } else if (minha - v < 0){
+    box.classList.add('alerta');
+    box.textContent = `⚠️ Se retirar ${reais(v)}, o total fica ${reais(total - v)} e a minha parte fica ${reais(minha - v)}. Você estaria usando ${reais(v - minha)} do dinheiro do seu pai.`;
+    btn.disabled = false; btn.textContent = 'Confirmar retirada mesmo assim';
+  } else {
+    box.textContent = `Se retirar ${reais(v)}, o total fica ${reais(total - v)} e a minha parte fica ${reais(minha - v)}.`;
+    btn.disabled = false; btn.textContent = 'Confirmar retirada';
+  }
+}
+function setCxTipo(t){
+  cxTipo = t;
+  $('#cxTipoDeposito').classList.toggle('on', t === 'deposito');
+  $('#cxTipoRetirada').classList.toggle('on', t === 'retirada');
+  atualizarSimulacaoCaixa();
+}
+$('#cxTipoDeposito').onclick = () => setCxTipo('deposito');
+$('#cxTipoRetirada').onclick = () => setCxTipo('retirada');
+$('#cxValor').oninput = atualizarSimulacaoCaixa;
+for (const id of ['#cxSaldo', '#cxPai']) $(id).oninput = () => {
+  cxConfigEditando = true; $(id).setCustomValidity('');
+  const total = parseReais($('#cxSaldo').value), pai = parseReais($('#cxPai').value);
+  if (isFinite(total) && isFinite(pai))
+    $('#cxConfigInfo').textContent = `Minha parte ficaria ${reais(total - pai)} (saldo total − parte do pai). Toque em Salvar para gravar.`;
+};
+$('#formCaixaConfig').onsubmit = async e => {
+  e.preventDefault();
+  const total = parseReais($('#cxSaldo').value), pai = $('#cxPai').value.trim() ? parseReais($('#cxPai').value) : 0;
+  if (!isFinite(total) || total < 0){ $('#cxSaldo').setCustomValidity('Digite o saldo total, ex.: 1.500,00'); $('#cxSaldo').reportValidity(); return; }
+  if (!isFinite(pai) || pai < 0){ $('#cxPai').setCustomValidity('Digite a parte do pai, ex.: 800,00'); $('#cxPai').reportValidity(); return; }
+  // guarda a base para o total bater com o digitado, sem apagar o histórico
+  const cfg = {id: 'caixa-config', tipo: 'caixa-config', saldoBase: total - caixaLiquido(), partePai: pai,
+    criada: caixaConfig().criada || Date.now()};
+  await put('cofrinho', cfg);
+  cofrinho = [...cofrinho.filter(x => x.id !== cfg.id), cfg];
+  cxConfigEditando = false;
+  renderCofrinho();
+  $('#cxConfigInfo').textContent = `Salvo ✓ Saldo total ${reais(total)}, parte do pai ${reais(pai)}, minha parte ${reais(total - pai)}.`;
+};
+$('#formCaixaMov').onsubmit = async e => {
+  e.preventDefault();
+  const v = parseReais($('#cxValor').value);
+  if (!isFinite(v) || v <= 0){ $('#cxValor').setCustomValidity('Digite o valor, ex.: 100,00'); $('#cxValor').reportValidity(); return; }
+  if (cxTipo === 'retirada' && v > caixaSaldo()){ atualizarSimulacaoCaixa(); return; }
+  const x = {id: uid('cx'), tipo: cxTipo, valorCentavos: v, dia: $('#cxData').value || hoje(),
+    obs: $('#cxObs').value.trim(), criada: Date.now()};
+  await put('cofrinho', x);
+  cofrinho.push(x);
+  $('#cxValor').value = ''; $('#cxObs').value = ''; $('#cxData').value = hoje();
+  renderCofrinho();
+};
+$('#cxHistorico').onclick = async e => {
+  const b = e.target.closest('[data-cx-apagar]'); if (!b) return;
+  if (!b.dataset.conf){ b.dataset.conf = 1; b.textContent = 'Apagar?';
+    setTimeout(() => { if (b.isConnected){ delete b.dataset.conf; b.textContent = '✕'; } }, 4000); return; }
+  await del('cofrinho', b.dataset.cxApagar);
+  cofrinho = cofrinho.filter(x => x.id !== b.dataset.cxApagar);
+  renderCofrinho();
 };
 
 /* ---------- anotações ---------- */
