@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icone-180.png">
 <link rel="icon" href="icone-192.png">
-<meta name="versao" content="2026-12-13b">
+<meta name="versao" content="2026-12-13c">
 <meta name="theme-color" content="#0f0e10">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -196,7 +196,7 @@ dialog::backdrop{background:#0008}
 .conta .v{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .form-c{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:end}
 @media(max-width:600px){.form-c{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.form-c .nome{grid-column:1/-1}.sum b{font-size:18px}}
-/* cofrinho: desafio dos 140 quadradinhos */
+/* cofrinho: desafio dos 250 quadradinhos */
 .cofre-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
 .cofre-grid button{padding:0;min-height:0;aspect-ratio:1;border-radius:10px;background:var(--bg);color:var(--acc);font-weight:700;font-variant-numeric:tabular-nums;font-size:clamp(12px,2.6vw,17px)}
 :root[data-tema=fofo] .cofre-grid button{border-radius:10px}
@@ -432,12 +432,12 @@ dialog::backdrop{background:#0008}
     <section class="card stack">
       <div>
         <p class="eyebrow" style="margin:0">Desafio dos quadradinhos</p>
-        <h2>💰 R$ 9.000 em 2027</h2>
+        <h2>💰 R$ 30.000 em 2027</h2>
         <p class="muted" style="margin:4px 0 0">Cada quadradinho é um valor em reais: guardou R$ 45, toque no <b>45</b> para pintar. Pode fora de ordem — no mês bom, pinte os grandes; no mês apertado, os pequenos. Tocou errado? Toque de novo para desfazer.</p>
       </div>
       <div class="sum">
         <div><small>Já guardou</small><b id="cofreGuardado" style="color:var(--ok)"></b></div>
-        <div><small>Falta para R$ 9.000</small><b id="cofreFalta" style="color:var(--acc)"></b></div>
+        <div><small>Falta para R$ 30.000</small><b id="cofreFalta" style="color:var(--acc)"></b></div>
         <div><small>Quadradinhos</small><b id="cofreQtd"></b></div>
       </div>
       <div class="bar"><i id="cofreBar"></i></div>
@@ -447,7 +447,7 @@ dialog::backdrop{background:#0008}
         <span class="muted" id="cofreSorteio"></span>
       </div>
       <div class="cofre-grid" id="cofreGrid"></div>
-      <p class="muted" style="margin:0">Completando os 140 quadradinhos, você junta <b>R$ 9.870</b> — passa um pouquinho da meta. 😉</p>
+      <p class="muted" style="margin:0">Completando os 250 quadradinhos, você junta <b>R$ 31.375</b> — passa um pouquinho da meta. 😉</p>
     </section>
   </div>
 
@@ -1069,8 +1069,8 @@ $('#formConta').onsubmit = async e => {
 $('#cValor').oninput = () => $('#cValor').setCustomValidity('');
 $('#cVenc').value = hoje();
 
-/* ---------- cofrinho: desafio dos 140 quadradinhos (R$ 9.000 em 2027) ---------- */
-const COFRE_META = 9000, COFRE_TOTAL = 140; // 1 + 2 + ... + 140 = R$ 9.870
+/* ---------- cofrinho: desafio dos 250 quadradinhos (R$ 30.000 em 2027) ---------- */
+const COFRE_META = 30000, COFRE_TOTAL = 250; // 1 + 2 + ... + 250 = R$ 31.375
 let cofreSorteado = null;
 const quadradinhos = () => cofrinho.filter(x => x.id?.startsWith('cf-2027-'));
 function renderCofrinho(){
@@ -1084,8 +1084,8 @@ function renderCofrinho(){
   $('#cofreBar').style.width = Math.min(100, guardado / COFRE_META * 100) + '%';
   const ultimo = [...quad].sort((a, b) => (b.atualizado || b.criada || 0) - (a.atualizado || a.criada || 0))[0];
   $('#cofreInfo').textContent =
-    pintados.size === COFRE_TOTAL ? '🎉 Você completou todos os quadradinhos: R$ 9.870 guardados!' :
-    guardado >= COFRE_META ? '🎉 Meta de R$ 9.000 batida! O que pintar agora é bônus.' :
+    pintados.size === COFRE_TOTAL ? '🎉 Você completou todos os quadradinhos: R$ 31.375 guardados!' :
+    guardado >= COFRE_META ? '🎉 Meta de R$ 30.000 batida! O que pintar agora é bônus.' :
     ultimo ? `Último guardado: ${reais(ultimo.valor * 100)} em ${br(ultimo.dia)}. Continue no seu ritmo, sem pressa. 💛` :
     'Comece pelo valor que couber hoje — até o quadradinho de R$ 1 já conta. 💛';
   let h = '';

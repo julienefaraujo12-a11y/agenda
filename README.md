@@ -1,6 +1,6 @@
 # Agenda
 
-App pessoal com **Reuniões** (grava e transcreve com o Gemini), **Contas** do mês, **Cofrinho** (caixinha eu + pai, com saldo, parte do pai, depósitos, retiradas e histórico; e o desafio dos 140 quadradinhos para juntar R$ 9.000 em 2027) e **Anotações** por data.
+App pessoal com **Reuniões** (grava e transcreve com o Gemini), **Contas** do mês, **Cofrinho** (caixinha eu + pai, com saldo, parte do pai, depósitos, retiradas e histórico; e o desafio dos 250 quadradinhos para juntar R$ 30.000 em 2027) e **Anotações** por data.
 Funciona no celular e no notebook, com os dados sincronizados.
 
 - **Link do app:** https://julienefaraujo12-a11y.github.io/agenda/
