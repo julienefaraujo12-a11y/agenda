@@ -1,0 +1,9 @@
+{
+  "name": "Agenda da Brenda",
+  "short_name": "Brenda",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#120607",
+  "theme_color": "#120607",
+  "icons": [{"src": "icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]
+}
