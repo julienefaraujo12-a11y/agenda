@@ -1,0 +1,9 @@
+{
+  "name": "Agenda Personalizada — Teste grátis",
+  "short_name": "Agenda Demo",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#fff3f8",
+  "theme_color": "#fff3f8",
+  "icons": [{"src": "../brenda/icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]
+}

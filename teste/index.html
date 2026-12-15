@@ -1,0 +1,2229 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Agenda Personalizada — Teste grátis</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../brenda/icone.svg">
+<link rel="icon" href="../brenda/icone.svg">
+<meta name="versao" content="2026-12-15-demo1">
+<meta name="theme-color" content="#0f0e10">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Agenda Demo">
+<script>try{document.documentElement.dataset.tema=localStorage.getItem('teste_tema')||'fofo'}catch(e){document.documentElement.dataset.tema='fofo'}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Jost:wght@400;500;600&family=Fredoka:wght@500;600&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Agenda pessoal: reuniões gravadas e transcritas pelo Gemini, contas do mês e anotações por data.
+   Visual: escuro e elegante, grafite com rosé gold e dourado champanhe. */
+:root{color-scheme:dark;
+--bg:#0f0e10;--card:#1a181c;--card2:#221f24;--ink:#f4ede7;--muted:#a79e98;--line:#312b2f;
+--acc:#e2a48e;--acc-ink:#1d1210;--acc2:#d9b872;--acc2-ink:#19140a;--gold:#e8c37a;--lilas:#bba8ea;
+--ok:#8fd1a9;--erro:#ff8f86;
+--soft:rgba(226,164,142,.13);--soft2:rgba(217,184,114,.13);--soft3:rgba(143,209,169,.12);--softErro:rgba(255,143,134,.12);
+--fio:rgba(217,184,114,.16);--grad:linear-gradient(135deg,#ecd29a,#c9a35b);--grad-ink:#19140a;--ph:#7d7570;--sombra:0 18px 40px -28px #000;
+--fundo:radial-gradient(900px 420px at 85% -8%,rgba(226,164,142,.14),transparent 70%),radial-gradient(700px 380px at -10% 30%,rgba(217,184,114,.06),transparent 70%);
+--bigbg:radial-gradient(circle at 35% 30%,#f6d3c4,#d9957d 55%,#b9735c);--bigsombra:rgba(226,164,142,.55);--titulo:"Cormorant Garamond",Georgia,serif;--texto:Jost,system-ui,sans-serif}
+/* ----- tema "Rosa fofinho": rosa, lilás e verde-água de sereia, borboletas ----- */
+:root[data-tema=fofo]{color-scheme:light;
+--bg:#fff3f8;--card:#ffffff;--card2:#fff7fb;--ink:#4a2a43;--muted:#9a7590;--line:#f6d3e4;
+--acc:#ff5fa2;--acc-ink:#ffffff;--acc2:#b07cf0;--acc2-ink:#ffffff;--gold:#ffb347;--lilas:#a98bf5;
+--ok:#26b5a8;--erro:#e5487a;
+--soft:#ffe3ef;--soft2:#f1e6ff;--soft3:#dcf7f3;--softErro:#ffe1ea;
+--fio:#f9cfe2;--grad:linear-gradient(135deg,#ff7eb6,#c38bff);--grad-ink:#ffffff;--ph:#c7a6ba;--sombra:0 14px 34px -22px rgba(214,76,140,.45);
+--fundo:radial-gradient(700px 380px at 90% -5%,#ffd9ec,transparent 70%),radial-gradient(600px 420px at -10% 35%,#e9ddff,transparent 70%),radial-gradient(700px 400px at 70% 110%,#d4f6f1,transparent 70%);
+--bigbg:radial-gradient(circle at 35% 28%,#ffd1e6,#ff7eb6 55%,#e0559a);--bigsombra:rgba(255,95,162,.5);
+--titulo:Fredoka,"Nunito",system-ui,sans-serif;--texto:Nunito,system-ui,sans-serif}
+:root[data-tema=fofo] h1,:root[data-tema=fofo] h2,:root[data-tema=fofo] h3{font-weight:600;letter-spacing:0}
+:root[data-tema=fofo] .ola h1 em{font-style:normal;background:linear-gradient(90deg,#ff5fa2,#b07cf0 60%,#26b5a8);-webkit-background-clip:text;background-clip:text;color:transparent}
+:root[data-tema=fofo] .card{border-radius:26px;background:var(--card)}
+:root[data-tema=fofo] button:not(.big){border-radius:16px}
+@media(min-width:900px){.borbs{--k:1.7}}
+:root[data-tema=fofo] .eyebrow{font-weight:700}
+:root[data-tema=fofo] mark{background:#ffe0f0;color:#4a2a43}
+:root[data-tema=fofo] .zap{background:#e9fbf0;border-color:#bfeccf}
+:root[data-tema=fofo] .zap a.wa2,:root[data-tema=fofo] .zap button{background:#fff}
+:root[data-tema=fofo] dialog::backdrop{background:#4a2a4355}
+:root[data-tema=fofo] .time{font-weight:600}
+.borbs,.mar{display:none}
+:root[data-tema=fofo] .borbs{display:block;position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.borbs svg:not(.nada){position:absolute;width:calc(var(--t,34px) * var(--k,1));height:auto;color:var(--c);opacity:.75;animation:voa var(--d,14s) ease-in-out infinite alternate;filter:drop-shadow(0 4px 6px rgba(214,76,140,.15))}
+.borbs .nada{position:absolute;width:70px;height:auto;opacity:.45;transform:rotate(-75deg);animation:nadar var(--d,40s) linear infinite}
+@media(min-width:900px){.borbs .nada{width:96px}}
+@keyframes nadar{0%{transform:translate(0,0) rotate(-75deg)}25%{transform:translate(30vw,-30px) rotate(-68deg)}50%{transform:translate(60vw,10px) rotate(-80deg)}75%{transform:translate(90vw,-20px) rotate(-70deg)}100%{transform:translate(120vw,0) rotate(-75deg)}}
+.ola h1 .mini{display:none}
+:root[data-tema=fofo] .ola h1 .mini{display:inline-block;width:.85em;height:1.2em;vertical-align:-.2em;margin-left:.05em}
+.cardsereia{display:none}
+:root[data-tema=fofo] .rec{position:relative}
+:root[data-tema=fofo] .cardsereia{display:block;position:absolute;right:14px;top:96px;width:58px;height:82px;transform:rotate(8deg);pointer-events:none}
+@media(max-width:600px){:root[data-tema=fofo] .cardsereia{right:6%;width:64px;height:90px;top:104px}}
+.borbs svg .asa{transform-origin:32px 30px;animation:bate .5s ease-in-out infinite alternate}
+@keyframes voa{0%{transform:translate(0,0) rotate(-8deg)}50%{transform:translate(40px,-30px) rotate(6deg)}100%{transform:translate(-20px,-60px) rotate(-4deg)}}
+@keyframes bate{to{transform:scaleX(.55)}}
+:root[data-tema=fofo] .mar{display:block;position:relative;z-index:1;margin-top:-20px;pointer-events:none}
+.mar svg{display:block;width:100%;height:auto}
+@media(prefers-reduced-motion:reduce){.borbs .nada{display:none}.borbs svg,.borbs svg .asa,.mar .bolha{animation:none}}
+.mar .bolha{animation:sobe 5s ease-in infinite}
+@keyframes sobe{0%{transform:translateY(0);opacity:0}15%{opacity:.9}100%{transform:translateY(-70px);opacity:0}}
+.cauda{animation:balanca 4s ease-in-out infinite alternate;transform-origin:50% 100%;transform-box:fill-box}
+@keyframes balanca{from{transform:rotate(-4deg)}to{transform:rotate(5deg)}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--fundo),var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.55 var(--texto);overflow-x:clip;min-height:100vh}
+h1,h2,h3{font-family:var(--titulo);font-weight:600;letter-spacing:.005em;line-height:1.1;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:26px}h3{font-size:21px}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card2);border-radius:12px;padding:10px 16px;min-height:44px;transition:border-color .15s,background .15s}
+button:hover{border-color:var(--acc2)}button:disabled{opacity:.45;cursor:default}
+button.pri{background:var(--grad);border-color:transparent;color:var(--grad-ink);font-weight:600}
+button.del{color:var(--erro)}
+button.mini{min-height:34px;padding:4px 12px;font-size:14px}
+input,textarea,select{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:11px 13px;font-size:16px;width:100%}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--acc2);box-shadow:0 0 0 3px var(--soft2)}
+input::placeholder,textarea::placeholder{color:var(--ph)}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc2);margin:0;flex:none}
+textarea{min-height:100px;resize:vertical}
+label{display:block}
+.wrap{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:20px max(4vw,16px,env(safe-area-inset-left,0px)) 60px}
+header{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:18px;padding-top:env(safe-area-inset-top,0px)}
+.eyebrow{font-size:13px;letter-spacing:.08em;color:var(--acc);margin:0 0 4px}
+.ola h1 em{font-style:italic;color:var(--acc)}
+.hoje{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.hoje button{min-height:36px;padding:5px 12px;border-radius:99px;font-size:14px;background:var(--card);border-color:var(--fio)}
+.hoje button i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;vertical-align:1px;background:var(--c)}
+nav.main{display:flex;gap:6px;margin-bottom:18px;overflow-x:auto}
+@media(max-width:520px){nav.main{flex-wrap:wrap}nav.main button{flex:1 1 auto;padding:8px 12px}}
+.chat{display:flex;flex-direction:column;gap:12px;min-height:200px}
+.bal{max-width:88%;padding:12px 15px;border-radius:18px;line-height:1.55;overflow-wrap:anywhere}
+.bal.eu{align-self:flex-end;background:var(--grad);color:var(--grad-ink);border-bottom-right-radius:6px}
+.bal.ia{align-self:flex-start;background:var(--card2);border:1px solid var(--line);border-bottom-left-radius:6px}
+.bal.ia p{margin:0 0 8px}.bal.ia p:last-child{margin:0}.bal.ia ul{margin:4px 0 8px;padding-left:20px}
+.fonte{display:inline-block;margin:2px 4px 0 0;padding:2px 10px;border-radius:99px;font-size:13px;background:var(--soft);color:var(--acc);border:1px solid var(--fio);cursor:pointer;min-height:0}
+.sugs{display:flex;flex-wrap:wrap;gap:8px}.sugs button{min-height:36px;padding:6px 12px;border-radius:99px;font-size:14px}
+.chatform{display:flex;gap:8px;align-items:flex-end}.chatform textarea{min-height:48px;height:48px;resize:none;flex:1}.chatform button{flex:none}
+nav.main button{border-radius:99px;font-weight:500;padding:8px 20px;background:transparent;letter-spacing:.02em}
+nav.main button.on{background:var(--grad);color:var(--grad-ink);border-color:transparent}
+.grid{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.025),transparent 40%),var(--card);border:1px solid var(--fio);border-radius:20px;padding:20px;box-shadow:var(--sombra)}
+.stack>*+*{margin-top:14px}
+.muted{color:var(--muted);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.between{justify-content:space-between}
+/* gravador */
+.rec{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.big{width:124px;height:124px;border-radius:50%;border:0;background:var(--bigbg);color:var(--acc-ink);font-weight:600;font-size:17px;letter-spacing:.04em;box-shadow:0 0 0 8px var(--soft),0 14px 30px -10px var(--bigsombra);transition:transform .15s}
+.big:hover{transform:scale(1.03)}
+.big.on{border-radius:28px;animation:pulse 1.4s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 16px var(--soft)}}
+@media(prefers-reduced-motion:reduce){.big.on,.micon{animation:none}}
+.time{font:500 38px/1 var(--titulo);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.meter{width:100%;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc2),var(--acc));transition:width .08s}
+.pc{width:100%;background:var(--card2);border-color:var(--fio)}
+.pc small{display:block;color:var(--muted);font-size:13px}
+.micon small{color:var(--acc-ink)}
+/* calendário */
+.cal-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.cal-h button{min-width:44px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cal .wd{font-size:12px;color:var(--muted);padding:4px 0}
+.cal button{padding:6px 0 12px;min-height:46px;border-radius:10px;border:1px solid transparent;background:none;position:relative;font-variant-numeric:tabular-nums}
+.cal button.out{color:var(--muted);opacity:.45}
+.cal button.today{border-color:var(--acc)}
+.cal button.sel{background:var(--grad);color:var(--grad-ink);font-weight:600}
+.dots{position:absolute;left:0;right:0;bottom:5px;display:flex;justify-content:center;gap:3px}
+.dots i{width:6px;height:6px;border-radius:50%}
+.d-r{background:var(--acc)}.d-n{background:var(--lilas)}.d-c{background:var(--gold)}
+.cal button.sel .dots i{background:var(--grad-ink)}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;margin:10px 0 0}
+.leg span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:var(--c)}
+/* itens */
+.mtg{display:block;width:100%;text-align:left;padding:14px;border-radius:12px}
+.mtg+.mtg{margin-top:8px}
+.mtg b{display:block;font-weight:600}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--soft2);color:var(--acc2);margin-left:6px;white-space:nowrap;font-weight:500}
+.pill.wait,.pill.late{background:var(--softErro);color:var(--erro)}
+.pill.paid{background:var(--soft3);color:var(--ok)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:10px}
+.tabs button{border-radius:99px;min-height:38px;padding:6px 14px}
+.tabs button.on{background:var(--soft2);color:var(--acc2);border-color:var(--acc2)}
+.tx{white-space:pre-wrap;overflow-wrap:anywhere;max-height:60vh;overflow:auto;padding:12px;background:var(--bg);border-radius:10px}
+mark{background:#ffe15a;color:#000}
+ul.l{margin:6px 0 0;padding-left:20px}
+audio{width:100%}
+.msg{padding:10px 12px;border-radius:10px;background:var(--soft2);font-size:14px}
+.msg.err{background:var(--softErro);color:var(--erro)}
+.empty{padding:22px 10px;text-align:center;color:var(--muted)}
+dialog{border:1px solid var(--fio);border-radius:20px;background:var(--card);color:var(--ink);max-width:min(520px,92vw);padding:20px}
+dialog::backdrop{background:#0008}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.pastas{display:flex;flex-wrap:wrap;gap:8px}
+.pastas button{min-height:40px;padding:6px 14px;border-radius:14px;font-size:15px;display:inline-flex;gap:6px;align-items:center}
+.pastas button.on{background:var(--grad);color:var(--grad-ink);border-color:transparent}
+.pastas button small{opacity:.75;font-size:12px}
+.pri-l{background:var(--grad);color:var(--grad-ink);border-radius:12px;padding:10px 16px;font-weight:600;cursor:pointer;min-height:44px;display:inline-flex;align-items:center}
+.comp{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 4px;border:0;border-bottom:1px solid var(--line);cursor:pointer;width:100%;text-align:left;background:none;border-radius:0}
+.comp .th{width:52px;height:52px;border-radius:10px;background:var(--soft);display:grid;place-items:center;font-size:24px;overflow:hidden}
+.comp .th img{width:100%;height:100%;object-fit:cover}
+.comp b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.comp .v{font-weight:600;white-space:nowrap}
+.nmb{display:block;padding:0;min-height:0;border:0!important;background:none!important;text-align:left;font-weight:600;color:inherit}
+.parc{padding:14px 0;border-bottom:1px solid var(--line)}.parc:last-child{border-bottom:0}
+.parc .bar{margin:8px 0}
+.anexo{display:inline-block;margin-top:2px;padding:0;min-height:0;border:0;background:none;color:var(--acc);font-size:13px;text-decoration:underline}
+.chips button{min-height:38px;padding:6px 12px;border-radius:99px;font-size:15px}
+#pLista button{background:var(--soft2);border-color:var(--acc2);color:var(--ink)}
+#pLista button span{color:var(--acc2);margin-left:6px}
+#pSug button{background:transparent;border-style:dashed;color:var(--muted)}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(1turn)}}
+.sub{font-size:13px;font-weight:500;letter-spacing:.06em;color:var(--acc);margin:18px 0 8px}
+/* contas */
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sum div{padding:12px;border-radius:12px;background:var(--bg)}
+.sum small{display:block;color:var(--muted);font-size:13px}
+.sum b{font:600 clamp(20px,2.8vw,30px)/1.2 var(--titulo);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc2),var(--ok))}
+.conta{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line)}
+.conta:last-child{border-bottom:0}
+.conta.pg .nm{text-decoration:line-through;color:var(--muted)}
+.conta .v{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.form-c{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:end}
+@media(max-width:600px){.form-c{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.form-c .nome{grid-column:1/-1}.sum b{font-size:18px}}
+/* cofrinho: desafio dos 250 quadradinhos */
+.cofre-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+.cofre-grid button{padding:0;min-height:0;aspect-ratio:1;border-radius:10px;background:var(--bg);color:var(--acc);font-weight:700;font-variant-numeric:tabular-nums;font-size:clamp(12px,2.6vw,17px)}
+:root[data-tema=fofo] .cofre-grid button{border-radius:10px}
+.cofre-grid button.on{background:var(--grad);color:var(--grad-ink);border-color:transparent;text-decoration:line-through}
+.cofre-grid button.sorteado{outline:3px solid var(--ok);outline-offset:1px}
+@media(max-width:420px){.cofre-grid{gap:4px}}
+/* caixinha (eu + pai): separada do desafio dos quadradinhos */
+#cardCaixinha .sum b{font-size:clamp(17px,5vw,26px);white-space:normal;overflow-wrap:anywhere}
+.cx-campos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cx-tipo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cx-tipo button{min-height:52px;font-weight:700;border-radius:14px}
+.cx-tipo button.on{background:var(--grad);color:var(--grad-ink);border-color:transparent}
+.cx-grande{width:100%;min-height:54px;font-size:17px;border-radius:14px}
+#cxSimulacao.alerta{background:var(--softErro);color:var(--erro);font-weight:600}
+.cx-mov{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line)}
+.cx-mov:last-child{border-bottom:0}
+.cx-mov b{display:block;overflow-wrap:anywhere}
+.cx-mov .v{font-weight:800;white-space:nowrap}
+.cx-mov .v.pos{color:var(--ok)}.cx-mov .v.neg{color:var(--erro)}
+/* anotações */
+.nota{padding:12px 14px;border-radius:12px;background:var(--bg)}
+.nota+.nota{margin-top:8px}
+.nota p{margin:0 0 6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.micon{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);animation:pulse2 1.2s infinite}
+@keyframes pulse2{50%{opacity:.7}}
+.zap{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px;border-radius:12px;background:rgba(31,168,85,.12);border:1px solid rgba(31,168,85,.25)}
+.zap a,.zap button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 16px;border-radius:10px;font-weight:600;text-decoration:none}
+.zap a.wa{background:#1fa855;color:#fff;border:1px solid #1fa855}
+.zap a.wa2,.zap button{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.sync{font-size:13px;color:var(--muted);white-space:nowrap}
+.sync.err{color:var(--erro)}
+#qr{display:flex;justify-content:center;padding:12px;background:#fff;border-radius:12px}
+#qr img,#qr canvas{max-width:100%;height:auto}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+ <linearGradient id="srC" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3ccfc0"/><stop offset=".6" stop-color="#8f9cf5"/><stop offset="1" stop-color="#d58cf2"/></linearGradient>
+ <linearGradient id="srH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7eb6"/><stop offset="1" stop-color="#c38bff"/></linearGradient>
+ <linearGradient id="srH2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset="1" stop-color="#ff7eb6"/></linearGradient>
+ <linearGradient id="srC2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9ec8"/><stop offset=".6" stop-color="#c38bff"/><stop offset="1" stop-color="#5fd4c8"/></linearGradient>
+ <pattern id="srE" width="8" height="6" patternUnits="userSpaceOnUse"><path d="M0 6a4 4 0 0 1 8 0" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1"/></pattern>
+ <symbol id="sereia" viewBox="0 0 120 170">
+  <path d="M40 38c-6 22-4 44-14 62 12 0 22-8 26-18 2 10 0 18-4 26 14-4 22-18 24-34" fill="var(--cabelo,url(#srH))"/>
+  <path d="M80 38c4 18 8 30 16 40-10 2-18-4-22-12" fill="var(--cabelo,url(#srH))"/>
+  <path d="M50 84c-4 16 0 32 14 44 12 10 20 18 20 26 6-8 4-18-4-28-10-12-12-26-6-42Z" fill="var(--cauda,url(#srC))"/>
+  <path d="M50 84c-4 16 0 32 14 44 12 10 20 18 20 26 6-8 4-18-4-28-10-12-12-26-6-42Z" fill="url(#srE)"/>
+  <path d="M84 152c-10 4-24 2-32 10 12 4 26 2 34-4 2 8 12 12 22 10-6-6-10-14-20-18Z" fill="var(--nadadeira,#d58cf2)"/>
+  <path d="M51 60c-3 9-2 18 1 26h20c3-8 4-17 1-26Q62 56 51 60Z" fill="#ffd9c7"/>
+  <circle cx="55" cy="70" r="5" fill="var(--concha,#b07cf0)"/><circle cx="69" cy="70" r="5" fill="var(--concha,#b07cf0)"/>
+  <path d="M51 68h22" stroke="var(--concha,#b07cf0)" stroke-width="1.5"/>
+  <path d="M50 64c-8 6-10 14-8 20" stroke="#ffd9c7" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M74 64c8 4 12 0 14-6" stroke="#ffd9c7" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <rect x="58" y="50" width="8" height="12" fill="#ffd9c7"/>
+  <circle cx="62" cy="38" r="18" fill="#ffe2d3"/>
+  <path d="M44 38c0-14 10-22 20-22s18 8 18 20c-6-2-10-8-12-12-4 6-12 10-20 10-2 2-4 4-6 4Z" fill="var(--cabelo,url(#srH))"/>
+  <path d="M54 41q3 3 6 0M66 41q3 3 6 0" stroke="#4a2a43" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  <circle cx="53" cy="46" r="3" fill="#ff9ec8" opacity=".7"/><circle cx="73" cy="46" r="3" fill="#ff9ec8" opacity=".7"/>
+  <path d="M60 49q3 2 6 0" stroke="#d0547f" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+  <path d="M78 22l2 4 4 .5-3 3 1 4-4-2-4 2 1-4-3-3 4-.5Z" fill="#ffb347"/>
+ </symbol></defs></svg>
+<div class="borbs" aria-hidden="true"><svg style="left:6%;top:12%;--c:#ff7eb6;--t:30px;--d:13s" viewBox="0 0 64 56" aria-hidden="true"><g class="asa"><path d="M31 27C24 6 6 2 5 15c-1 9 10 15 26 14Z" fill="currentColor"/><path d="M33 27C40 6 58 2 59 15c1 9-10 15-26 14Z" fill="currentColor"/><path d="M31 30C20 30 9 40 14 48c4 6 13 1 17-16Z" fill="currentColor" opacity=".7"/><path d="M33 30c11 0 22 10 17 18-4 6-13 1-17-16Z" fill="currentColor" opacity=".7"/><circle cx="16" cy="15" r="3" fill="#fff" opacity=".8"/><circle cx="48" cy="15" r="3" fill="#fff" opacity=".8"/></g><rect x="30.5" y="18" width="3" height="22" rx="1.5" fill="#6b3a5c"/><path d="M31 19c-2-6-5-9-8-10M33 19c2-6 5-9 8-10" stroke="#6b3a5c" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg><svg style="left:86%;top:9%;--c:#b07cf0;--t:38px;--d:16s" viewBox="0 0 64 56" aria-hidden="true"><g class="asa"><path d="M31 27C24 6 6 2 5 15c-1 9 10 15 26 14Z" fill="currentColor"/><path d="M33 27C40 6 58 2 59 15c1 9-10 15-26 14Z" fill="currentColor"/><path d="M31 30C20 30 9 40 14 48c4 6 13 1 17-16Z" fill="currentColor" opacity=".7"/><path d="M33 30c11 0 22 10 17 18-4 6-13 1-17-16Z" fill="currentColor" opacity=".7"/><circle cx="16" cy="15" r="3" fill="#fff" opacity=".8"/><circle cx="48" cy="15" r="3" fill="#fff" opacity=".8"/></g><rect x="30.5" y="18" width="3" height="22" rx="1.5" fill="#6b3a5c"/><path d="M31 19c-2-6-5-9-8-10M33 19c2-6 5-9 8-10" stroke="#6b3a5c" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg><svg style="left:70%;top:46%;--c:#5fd4c8;--t:26px;--d:12s" viewBox="0 0 64 56" aria-hidden="true"><g class="asa"><path d="M31 27C24 6 6 2 5 15c-1 9 10 15 26 14Z" fill="currentColor"/><path d="M33 27C40 6 58 2 59 15c1 9-10 15-26 14Z" fill="currentColor"/><path d="M31 30C20 30 9 40 14 48c4 6 13 1 17-16Z" fill="currentColor" opacity=".7"/><path d="M33 30c11 0 22 10 17 18-4 6-13 1-17-16Z" fill="currentColor" opacity=".7"/><circle cx="16" cy="15" r="3" fill="#fff" opacity=".8"/><circle cx="48" cy="15" r="3" fill="#fff" opacity=".8"/></g><rect x="30.5" y="18" width="3" height="22" rx="1.5" fill="#6b3a5c"/><path d="M31 19c-2-6-5-9-8-10M33 19c2-6 5-9 8-10" stroke="#6b3a5c" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg><svg style="left:4%;top:62%;--c:#c38bff;--t:34px;--d:17s" viewBox="0 0 64 56" aria-hidden="true"><g class="asa"><path d="M31 27C24 6 6 2 5 15c-1 9 10 15 26 14Z" fill="currentColor"/><path d="M33 27C40 6 58 2 59 15c1 9-10 15-26 14Z" fill="currentColor"/><path d="M31 30C20 30 9 40 14 48c4 6 13 1 17-16Z" fill="currentColor" opacity=".7"/><path d="M33 30c11 0 22 10 17 18-4 6-13 1-17-16Z" fill="currentColor" opacity=".7"/><circle cx="16" cy="15" r="3" fill="#fff" opacity=".8"/><circle cx="48" cy="15" r="3" fill="#fff" opacity=".8"/></g><rect x="30.5" y="18" width="3" height="22" rx="1.5" fill="#6b3a5c"/><path d="M31 19c-2-6-5-9-8-10M33 19c2-6 5-9 8-10" stroke="#6b3a5c" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg><svg style="left:92%;top:78%;--c:#ff9ec8;--t:28px;--d:15s" viewBox="0 0 64 56" aria-hidden="true"><g class="asa"><path d="M31 27C24 6 6 2 5 15c-1 9 10 15 26 14Z" fill="currentColor"/><path d="M33 27C40 6 58 2 59 15c1 9-10 15-26 14Z" fill="currentColor"/><path d="M31 30C20 30 9 40 14 48c4 6 13 1 17-16Z" fill="currentColor" opacity=".7"/><path d="M33 30c11 0 22 10 17 18-4 6-13 1-17-16Z" fill="currentColor" opacity=".7"/><circle cx="16" cy="15" r="3" fill="#fff" opacity=".8"/><circle cx="48" cy="15" r="3" fill="#fff" opacity=".8"/></g><rect x="30.5" y="18" width="3" height="22" rx="1.5" fill="#6b3a5c"/><path d="M31 19c-2-6-5-9-8-10M33 19c2-6 5-9 8-10" stroke="#6b3a5c" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg><svg style="left:40%;top:88%;--c:#ffb347;--t:22px;--d:11s" viewBox="0 0 64 56" aria-hidden="true"><g class="asa"><path d="M31 27C24 6 6 2 5 15c-1 9 10 15 26 14Z" fill="currentColor"/><path d="M33 27C40 6 58 2 59 15c1 9-10 15-26 14Z" fill="currentColor"/><path d="M31 30C20 30 9 40 14 48c4 6 13 1 17-16Z" fill="currentColor" opacity=".7"/><path d="M33 30c11 0 22 10 17 18-4 6-13 1-17-16Z" fill="currentColor" opacity=".7"/><circle cx="16" cy="15" r="3" fill="#fff" opacity=".8"/><circle cx="48" cy="15" r="3" fill="#fff" opacity=".8"/></g><rect x="30.5" y="18" width="3" height="22" rx="1.5" fill="#6b3a5c"/><path d="M31 19c-2-6-5-9-8-10M33 19c2-6 5-9 8-10" stroke="#6b3a5c" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg><svg class="nada" viewBox="0 0 120 170" style="left:-8%;top:30%;--d:38s"><use href="#sereia"/></svg><svg class="nada n2" viewBox="0 0 120 170" style="left:-8%;top:72%;--d:46s;animation-delay:-20s;--cabelo:url(#srH2);--cauda:url(#srC2);--nadadeira:#ff9ec8;--concha:#ff7eb6"><use href="#sereia"/></svg></div>
+<div class="wrap">
+  <header>
+    <div class="ola">
+      <p class="eyebrow" id="hojeData"></p>
+      <h1 id="ola">Olá ✨</h1>
+      <div class="hoje" id="hojeResumo"></div>
+    </div>
+    <div class="row">
+      <span id="sync" class="sync"></span>
+      <input id="busca" type="search" placeholder="Buscar em tudo…" style="width:220px">
+      <button id="btnConfig">Configurar</button>
+    </div>
+  </header>
+
+  <div class="msg" style="margin-bottom:14px;text-align:center;font-weight:600">✨ <b>Teste grátis por 3 dias</b>: a sua agenda fica com <b>seu nome, sua foto e suas cores</b>.<br>Completa com transcrição <b>R$ 30</b> · sem transcrição <b>R$ 20</b> · toque nas abas e teste à vontade!</div>
+  <nav class="main" id="nav">
+    <button data-aba="reunioes">Reuniões</button>
+    <button data-aba="contas">Contas</button>
+    <button data-aba="cofrinho">💰 Cofrinho</button>
+    <button data-aba="anotacoes">Anotações</button>
+    <button data-aba="perguntar">✨ Perguntar</button>
+  </nav>
+
+  <div id="avisoChave" class="msg err" hidden style="margin-bottom:16px">
+    Falta a chave do Gemini para transcrever. Clique em <b>Configurar</b>. Você ainda pode gravar; a transcrição fica para depois.
+  </div>
+
+  <section class="card stack" id="painelBusca" hidden style="margin-bottom:20px"></section>
+
+  <!-- ======== REUNIÕES ======== -->
+  <div class="grid" id="abaReunioes">
+    <div class="stack">
+      <section class="card rec">
+        <svg class="cardsereia" viewBox="0 0 120 170" aria-hidden="true"><use href="#sereia"/></svg>
+        <input id="titulo" placeholder="Nome da reunião (opcional)">
+        <button id="btnRec" class="big">Gravar</button>
+        <div class="time" id="tempo">00:00</div>
+        <div class="meter"><i id="nivel"></i></div>
+        <div class="row" style="justify-content:center">
+          <button id="btnPausa" disabled>Pausar</button>
+          <label class="muted" style="cursor:pointer"><input id="arquivo" type="file" accept="audio/*,video/*,.vtt,.txt,.docx,text/vtt,text/plain" hidden><u>ou enviar áudio / transcrição do Teams</u></label>
+        </div>
+        <p class="muted" id="recInfo" style="margin:0">Deixe esta aba aberta enquanto grava.</p>
+        <button id="btnBloq" class="pc" hidden>🔒 Gravar com a tela bloqueada<small>Grava pelo Gravador do celular e depois traz para cá</small></button>
+        <div id="boxBloq" class="msg" hidden style="background:var(--soft2);text-align:left">
+          <ol style="margin:0;padding-left:20px;display:grid;gap:6px">
+            <li>Abra o app <b>Gravador</b> do iPhone e toque no botão vermelho. Pode bloquear a tela e até usar outros apps.</li>
+            <li>No fim, toque na gravação, depois em <b>•••</b> → <b>Salvar em Arquivos</b>.</li>
+            <li>Volte aqui e toque no botão abaixo. Escolha a gravação e o Gemini transcreve igualzinho.</li>
+          </ol>
+          <button type="button" id="btnEscolherGrav" class="pri" style="margin-top:10px;width:100%">Escolher a gravação</button>
+          <p class="muted" style="margin:8px 0 0;font-size:13px">Dica: em Ajustes → Central de Controle, adicione o <b>Gravador</b>. Aí é só puxar a central e tocar para gravar.</p>
+        </div>
+        <button id="btnPc" class="pc" hidden>🎧 Gravar reunião do computador<small>Teams, Meet, Zoom: grava o som da reunião e o seu microfone, mesmo de fone</small></button>
+      </section>
+
+      <section class="card">
+        <div class="cal-h">
+          <button id="mesAnt" aria-label="Mês anterior">‹</button>
+          <h3 id="mesNome"></h3>
+          <button id="mesProx" aria-label="Próximo mês">›</button>
+        </div>
+        <div class="cal" id="cal"></div>
+        <div class="leg muted"><span style="--c:var(--acc)">reunião</span><span style="--c:var(--gold)">conta vence</span><span style="--c:var(--lilas)">anotação</span></div>
+      </section>
+    </div>
+
+    <div class="stack" id="direita">
+      <section class="card stack" id="painelDia">
+        <div class="row between">
+          <h2 id="diaNome"></h2>
+          <button id="btnHoje">Hoje</button>
+        </div>
+        <div id="conteudoDia"></div>
+        <form id="formNotaDia" class="row">
+          <input id="notaDiaTxt" placeholder="Anotar algo neste dia…" style="flex:1">
+          <button class="pri">Anotar</button>
+        </form>
+      </section>
+      <section class="card stack" id="painelReuniao" hidden></section>
+    </div>
+  </div>
+
+  <!-- ======== CONTAS ======== -->
+  <div class="stack" id="abaContas" hidden>
+    <section class="card stack">
+      <div class="cal-h">
+        <button id="cMesAnt" aria-label="Mês anterior">‹</button>
+        <h2 id="cMesNome"></h2>
+        <button id="cMesProx" aria-label="Próximo mês">›</button>
+      </div>
+      <div class="sum">
+        <div><small>Total do mês</small><b id="sTotal"></b></div>
+        <div><small>Já pago</small><b id="sPago" style="color:var(--ok)"></b></div>
+        <div><small>Falta pagar</small><b id="sFalta" style="color:var(--acc)"></b></div>
+      </div>
+      <div class="bar"><i id="sBar"></i></div>
+      <div id="listaContas"></div>
+    </section>
+
+    <section class="card stack" id="cardParc" hidden>
+      <h3>📌 Onde parei</h3>
+      <div id="listaParc"></div>
+    </section>
+
+    <section class="card stack" id="cardComps">
+      <div class="row between"><h3>📁 Comprovantes</h3>
+        <label class="pri-l"><input id="compArq" type="file" accept="image/*,application/pdf" multiple hidden>📎 Adicionar comprovante</label></div>
+      <div class="pastas" id="listaPastas"></div>
+      <div id="pastaAcoes" class="row" style="gap:6px"></div>
+      <div id="listaComps"></div>
+    </section>
+
+    <section class="card">
+      <h3 style="margin-bottom:12px">Nova conta</h3>
+      <button type="button" id="cMic" class="pc">🎤 Falar a conta<small>Ex.: “aluguel todo dia 10, 475” ou “luz dia 15, 180 e internet dia 20, 99,90”</small></button>
+      <div id="cVoz" class="stack" hidden></div>
+      <form id="formConta" class="form-c">
+        <label class="nome">Nome<input id="cNome" required placeholder="Ex.: Luz, aluguel, cartão"></label>
+        <label>Valor (R$)<input id="cValor" required inputmode="decimal" placeholder="0,00"></label>
+        <label>Vencimento<input id="cVenc" type="date" required></label>
+        <label class="row" style="grid-column:1/-1;gap:10px;cursor:pointer"><input id="cMensal" type="checkbox"> Repete todo mês</label>
+        <label class="row" style="grid-column:1/-1;gap:10px;cursor:pointer"><input id="cImp" type="checkbox"> ⭐ Importante: guardar comprovantes e acompanhar as parcelas (financiamento, construtora…)</label>
+        <button class="pri" style="grid-column:1/-1">Adicionar conta</button>
+      </form>
+    </section>
+  </div>
+
+  <!-- ======== COFRINHO ======== -->
+  <div class="stack" id="abaCofrinho" hidden>
+    <section class="card stack" id="cardCaixinha">
+      <div>
+        <h2>🧰 Caixinha</h2>
+        <p class="muted" style="margin:4px 0 0">O seu dinheiro guardado, numa caixinha só sua. Separada do desafio dos quadradinhos, que continua logo abaixo.</p>
+      </div>
+      <div class="sum" style="grid-template-columns:1fr">
+        <div><small>Saldo total</small><b id="cxTotal"></b></div>
+        <div hidden><small>Parte do pai</small><b id="cxPaiResumo"></b></div>
+        <div hidden><small>Minha parte</small><b id="cxMinha"></b></div>
+      </div>
+      <p class="msg err" id="cxAviso" hidden style="margin:0"></p>
+      <form id="formCaixaConfig" class="stack">
+        <div class="cx-campos" style="grid-template-columns:1fr">
+          <label>Saldo que tem guardado (R$)<input id="cxSaldo" inputmode="decimal" placeholder="0,00"></label>
+          <label hidden>Parte do pai (R$)<input id="cxPai" inputmode="decimal" placeholder="0,00"></label>
+        </div>
+        <button class="pri cx-grande">Salvar saldo</button>
+        <p class="muted" id="cxConfigInfo" style="margin:0">Digite quanto tem guardado. Depois, os depósitos e retiradas ajustam o saldo automaticamente.</p>
+      </form>
+      <form id="formCaixaMov" class="stack">
+        <h3>Depósito ou retirada</h3>
+        <div class="cx-tipo">
+          <button type="button" id="cxTipoDeposito" class="on">⬆️ Depositar</button>
+          <button type="button" id="cxTipoRetirada">⬇️ Retirar</button>
+        </div>
+        <div class="cx-campos">
+          <label>Valor (R$)<input id="cxValor" inputmode="decimal" placeholder="0,00"></label>
+          <label>Data<input id="cxData" type="date"></label>
+        </div>
+        <label>Observação (opcional)<input id="cxObs" placeholder="Ex.: salário, conserto do carro…"></label>
+        <p class="msg" id="cxSimulacao" hidden style="margin:0"></p>
+        <button class="pri cx-grande" id="cxConfirmar">Confirmar depósito</button>
+      </form>
+      <div>
+        <h3>Histórico</h3>
+        <div id="cxHistorico"></div>
+      </div>
+    </section>
+
+    <section class="card stack">
+      <div>
+        <p class="eyebrow" style="margin:0">Desafio dos quadradinhos</p>
+        <h2>💰 R$ 30.000 em 2027</h2>
+        <p class="muted" style="margin:4px 0 0">Cada quadradinho é um valor em reais: guardou R$ 45, toque no <b>45</b> para pintar. Pode fora de ordem — no mês bom, pinte os grandes; no mês apertado, os pequenos. Tocou errado? Toque de novo para desfazer.</p>
+      </div>
+      <div class="sum">
+        <div><small>Já guardou</small><b id="cofreGuardado" style="color:var(--ok)"></b></div>
+        <div><small>Falta para R$ 30.000</small><b id="cofreFalta" style="color:var(--acc)"></b></div>
+        <div><small>Quadradinhos</small><b id="cofreQtd"></b></div>
+      </div>
+      <div class="bar"><i id="cofreBar"></i></div>
+      <p class="muted" id="cofreInfo" style="margin:0"></p>
+      <div class="row">
+        <button type="button" id="cofreSortear">🎲 Sortear um quadradinho</button>
+        <span class="muted" id="cofreSorteio"></span>
+      </div>
+      <div class="cofre-grid" id="cofreGrid"></div>
+      <p class="muted" style="margin:0">Completando os 250 quadradinhos, você junta <b>R$ 31.375</b> — passa um pouquinho da meta. 😉</p>
+    </section>
+  </div>
+
+  <!-- ======== PERGUNTAR ======== -->
+  <div class="stack" id="abaPerguntar" hidden style="max-width:820px">
+    <section class="card stack">
+      <div><h2>Pergunte às suas reuniões</h2><p class="muted" style="margin:4px 0 0">O Gemini lê suas reuniões, anotações e contas e responde. Toque no nome de uma reunião na resposta para abrir.</p></div>
+      <div class="chat" id="chat"></div>
+      <div class="sugs" id="chatSugs"></div>
+      <form class="chatform" id="chatForm">
+        <textarea id="chatTxt" placeholder="Pergunte algo…" enterkeyhint="send"></textarea>
+        <button type="button" id="chatMic" title="Falar a pergunta">🎤</button>
+        <button class="pri" id="chatEnviar" aria-label="Perguntar" style="flex:none">➤</button>
+      </form>
+    </section>
+  </div>
+
+  <!-- ======== ANOTAÇÕES ======== -->
+  <div class="stack" id="abaAnotacoes" hidden>
+    <section class="card stack">
+      <form id="formNota" class="stack">
+        <textarea id="nTexto" placeholder="Escreva uma anotação…"></textarea>
+        <div class="row between">
+          <div class="row">
+            <input id="nData" type="date" style="width:auto">
+            <button type="button" id="nMic" title="Falar a anotação (o Gemini transcreve)">🎤 Falar</button>
+          </div>
+          <button class="pri">Salvar anotação</button>
+        </div>
+        <p class="muted" id="nInfo" style="margin:0" hidden></p>
+      </form>
+    </section>
+    <section class="card" id="listaNotas"></section>
+  </div>
+</div>
+
+<div class="mar" aria-hidden="true"><svg viewBox="0 0 1200 190" preserveAspectRatio="xMidYMax meet">
+  <defs><linearGradient id="gCauda" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#3ccfc0"/><stop offset=".55" stop-color="#8f9cf5"/><stop offset="1" stop-color="#d58cf2"/></linearGradient>
+  <pattern id="escamas" width="14" height="10" patternUnits="userSpaceOnUse"><path d="M0 10a7 7 0 0 1 14 0" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.4"/></pattern></defs>
+  <g class="cauda"><path d="M590 168c-6-40 8-70 26-96 8-12 10-22 6-32 22 8 30 32 22 56-8 22-22 40-20 72Z" fill="url(#gCauda)"/>
+  <path d="M590 168c-6-40 8-70 26-96 8-12 10-22 6-32 22 8 30 32 22 56-8 22-22 40-20 72Z" fill="url(#escamas)"/>
+  <path d="M622 42c-14-10-40-12-58 0 14 2 28 8 34 18 2-8 12-14 24-18Z" fill="#d58cf2"/><path d="M622 42c6-14 28-28 52-26-10 8-18 18-20 30-8-6-20-6-32-4Z" fill="#ff9ec8"/></g>
+  <g transform="translate(905 92) scale(.6)"><g class="cauda"><path d="M590 168c-6-40 8-70 26-96 8-12 10-22 6-32 22 8 30 32 22 56-8 22-22 40-20 72Z" transform="translate(-590 -40)" fill="url(#srC2)"/><path d="M622 42c-14-10-40-12-58 0 14 2 28 8 34 18 2-8 12-14 24-18Z" transform="translate(-590 -40)" fill="#ff9ec8"/><path d="M622 42c6-14 28-28 52-26-10 8-18 18-20 30-8-6-20-6-32-4Z" transform="translate(-590 -40)" fill="#ffb347"/></g></g>
+  <path d="M300 172c0-26 30-40 70-40s74 14 74 40Z" fill="#c9b6e8"/><path d="M318 160c10-14 34-20 52-18" stroke="#fff" stroke-opacity=".5" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <use href="#sereia" x="318" y="30" width="84" height="119"/>
+  <use href="#sereia" x="770" y="70" width="64" height="90" transform="rotate(-18 802 115)" style="--cabelo:url(#srH2);--cauda:url(#srC2);--nadadeira:#ff9ec8;--concha:#ff7eb6"/>
+  <g fill="#fff" opacity=".85"><circle class="bolha" cx="660" cy="120" r="5" style="animation-delay:.4s"/><circle class="bolha" cx="676" cy="140" r="3.5" style="animation-delay:1.8s"/><circle class="bolha" cx="560" cy="130" r="4" style="animation-delay:3s"/></g>
+  <path d="M0 150c80-24 160-24 240 0s160 24 240 0 160-24 240 0 160 24 240 0 160-24 240 0v40H0Z" fill="#9fe6dd" opacity=".75"/>
+  <path d="M0 166c80-20 160-20 240 0s160 20 240 0 160-20 240 0 160 20 240 0 160-20 240 0v24H0Z" fill="#5fd4c8"/>
+  <g transform="translate(250 160)"><path d="M0 18C-2 6 8-4 20-4s22 10 20 22Z" fill="#ffb8d6"/><path d="M20-3v20M10 0l4 17M30 0l-4 17" stroke="#fff" stroke-width="2" opacity=".7"/></g>
+  <g transform="translate(940 162)"><path d="M0 16C-2 5 7-3 17-3s19 8 17 19Z" fill="#d6b8ff"/><path d="M17-2v17M9 1l3 14M25 1l-3 14" stroke="#fff" stroke-width="2" opacity=".7"/></g>
+  <g transform="translate(120 168) scale(.8)"><path d="M0 0l6 14 15 1-12 9 5 15-14-9-14 9 5-15-12-9 15-1Z" fill="#ffb347"/></g>
+  <g transform="translate(1060 170) scale(.6)"><path d="M0 0l6 14 15 1-12 9 5 15-14-9-14 9 5-15-12-9 15-1Z" fill="#ff7eb6"/></g>
+</svg></div>
+<dialog id="dlgConta">
+  <form method="dialog" class="stack" id="formEdConta">
+    <h2>Editar conta</h2>
+    <label>Nome<input id="ecNome" required></label>
+    <div class="row" style="gap:10px;flex-wrap:nowrap">
+      <label style="flex:1">Valor (R$)<input id="ecValor" required inputmode="decimal"></label>
+      <label style="flex:1">Vencimento<input id="ecVenc" type="date" required></label>
+    </div>
+    <label class="row" style="gap:10px;cursor:pointer"><input id="ecMensal" type="checkbox"> Repete todo mês</label>
+    <label class="row" style="gap:10px;cursor:pointer"><input id="ecImp" type="checkbox"> ⭐ Importante: guardar comprovantes e acompanhar parcelas</label>
+    <div id="ecParc" class="stack" hidden>
+      <div class="row" style="gap:10px;flex-wrap:nowrap">
+        <label style="flex:1">Total de parcelas<input id="ecTotal" type="number" min="1" inputmode="numeric" placeholder="Ex.: 120"></label>
+        <label style="flex:1">Quantas já paguei<input id="ecPagas" type="number" min="0" inputmode="numeric" placeholder="Ex.: 23"></label>
+      </div>
+      <label>Pasta dos comprovantes<select id="ecPasta"></select></label>
+    </div>
+    <div class="row" style="justify-content:flex-end"><button type="button" id="ecCancela">Cancelar</button><button class="pri">Salvar</button></div>
+  </form>
+</dialog>
+<dialog id="dlgComp" style="width:min(640px,94vw)">
+  <div class="stack">
+    <div class="row between" style="flex-wrap:nowrap"><h3 id="vcNome" style="overflow-wrap:anywhere"></h3><button type="button" id="vcFechar" aria-label="Fechar">✕</button></div>
+    <div id="vcCorpo" style="max-height:55vh;overflow:auto;border-radius:12px;background:var(--card2)"></div>
+    <label>Nome<input id="vcTitulo"></label>
+    <div class="row" style="gap:10px;flex-wrap:wrap">
+      <label style="flex:1 1 140px">Pasta<select id="vcPasta"></select></label>
+      <label style="flex:1 1 140px">Data<input id="vcDia" type="date"></label>
+      <label style="flex:1 1 110px">Valor (R$)<input id="vcValor" inputmode="decimal" placeholder="0,00"></label>
+    </div>
+    <div class="row between">
+      <div class="row"><button type="button" id="vcAbrir">Abrir</button><button type="button" id="vcShare">Enviar / salvar</button></div>
+      <button type="button" id="vcApagar" class="del">Apagar</button>
+    </div>
+  </div>
+</dialog>
+<dialog id="dlgPart">
+  <form method="dialog" class="stack" id="formPart">
+    <h2>Quem participou?</h2>
+    <p class="muted" style="margin:0">Confira antes de enviar. Toque num nome para tirar.</p>
+    <div class="chips" id="pLista"></div>
+    <div class="row" style="flex-wrap:nowrap">
+      <input id="pNovo" placeholder="Adicionar nome" autocomplete="off" enterkeyhint="done">
+      <button type="button" id="pAdd">+</button>
+    </div>
+    <div id="pSugBox" hidden><div class="sub" style="margin-top:0">Pessoas de outras reuniões</div><div class="chips" id="pSug"></div></div>
+    <div class="row" style="justify-content:flex-end;margin-top:6px">
+      <button type="button" id="pCancela">Cancelar</button>
+      <button class="pri" id="pOk">Confirmar e enviar</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="dlgConfig">
+  <form method="dialog" class="stack" id="formConfig">
+    <h2>Configurar</h2>
+    <label>Chave da API do Gemini
+      <input id="cfgChave" type="password" autocomplete="off" placeholder="AIza…">
+    </label>
+    <p class="muted" style="margin:0">É a mesma chave do seu <b>chave_gemini.txt</b>. Ela fica salva só neste navegador e é enviada apenas ao Google.</p>
+    <label>Modelo
+      <select id="cfgModelo">
+        <option value="gemini-flash-latest">Gemini Flash (rápido, recomendado)</option>
+        <option value="gemini-3.8-flash">Gemini 3.8 Flash (mais novo)</option>
+        <option value="gemini-flash-lite-latest">Gemini Flash Lite (mais cota grátis por dia)</option>
+        <option value="gemini-pro-latest">Gemini Pro (só funciona com plano pago)</option>
+      </select>
+    </label>
+    <label>Visual do app
+      <select id="cfgTema"><option value="fofo">Rosa fofinho 🦋 (borboletas e sereia)</option><option value="elegante">Escuro e elegante ✨</option></select>
+    </label>
+    <label>Seu nome (aparece na saudação)
+      <input id="cfgNome" autocomplete="given-name" placeholder="Maria">
+    </label>
+    <label>Seu WhatsApp (com DDD)
+      <input id="cfgZap" inputmode="tel" autocomplete="tel" placeholder="(41) 99999-9999">
+    </label>
+    <p class="muted" style="margin:0">Para o botão "Enviar no WhatsApp" abrir direto na conversa com você mesma. Fica salvo só neste aparelho.</p>
+    <h3 style="margin-top:20px">Sincronizar celular e notebook</h3>
+    <label>Chave de acesso do GitHub
+      <input id="cfgToken" type="password" autocomplete="off" placeholder="github_pat_…">
+    </label>
+    <label>Repositório dos dados
+      <input id="cfgRepo" autocomplete="off" placeholder="usuario/agenda-teste-dados">
+    </label>
+    <p class="muted" style="margin:0">Não tem a chave? <a id="linkToken" target="_blank" rel="noopener">Criar chave no GitHub</a> e, em <i>Repository access</i>, escolha só o repositório <b>agenda-teste-dados</b>.</p>
+    <div class="row">
+      <button type="button" id="btnTestar">Testar conexão</button>
+      <button type="button" id="btnConectar">Conectar outro aparelho</button>
+    </div>
+    <p class="muted" id="cfgMsg" style="margin:0" hidden></p>
+    <div id="boxQr" hidden class="stack">
+      <div id="qr"></div>
+      <button type="button" id="btnCopiarLink">📋 Copiar link de conexão</button>
+      <p class="muted" style="margin:0">Aponte a câmera do celular para o código e abra o link. O celular fica configurado com as mesmas chaves. <b>Não mostre este código para ninguém.</b></p>
+    </div>
+    <details>
+      <summary class="muted" style="cursor:pointer">Usa o app pelo ícone da tela inicial? Cole o link do QR code aqui</summary>
+      <p class="muted" style="margin:8px 0">No iPhone: aponte a câmera para o QR code, segure o dedo no link amarelo que aparece e toque em <b>Copiar</b>. Depois cole abaixo.</p>
+      <input id="cfgColar" autocomplete="off" placeholder="Cole aqui o link (…#cfg=…)">
+      <p id="colarMsg" class="msg" style="margin:8px 0 0" hidden></p>
+    </details>
+    <div class="row between" style="margin-top:20px">
+      <div class="row">
+        <button type="button" id="btnBackup">Baixar backup</button>
+        <label class="muted" style="cursor:pointer"><input id="restaurar" type="file" accept=".json" hidden><u>restaurar backup</u></label>
+      </div>
+      <button class="pri" value="ok">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+{
+/* ---------- utilidades ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const br = k => k.split('-').reverse().join('/');
+const fmtDur = s => { s = Math.round(s); const h = Math.floor(s/3600); return (h ? h + ':' : '') + pad(Math.floor(s/60)%60) + ':' + pad(s%60); };
+const reais = c => (c / 100).toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'});
+const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const SEMANA = ['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+/* chaves: pesca só a chave de verdade do que foi colado (sem espaço, quebra de linha, aspas ou texto junto) */
+const pescaGemini = v => {
+  const t = String(v || '');
+  const m = t.match(/AIza[0-9A-Za-z_-]{30,}/); if (m) return m[0];
+  // outros formatos: o maior pedaço sem espaço, aspas ou acento, com 30+ caracteres
+  return (t.match(/[0-9A-Za-z_.\-]{30,}/g) || []).sort((a, b) => b.length - a.length)[0] || '';
+};
+const pescaGithub = v => (String(v || '').match(/(github_pat_|gh[pousr]_)[0-9A-Za-z_]{20,}/) || [''])[0];
+const ls = { get(k){ let v; try { v = localStorage.getItem('teste_' + k); } catch { return null; }
+    if (v && k === 'gemini_chave') return pescaGemini(v);
+    if (v && k === 'gh_token') return pescaGithub(v);
+    return v; }, set(k,v){ try { localStorage.setItem('teste_' + k,v); } catch {} } };
+const hoje = () => ymd(new Date());
+const mesDe = k => k.slice(0, 7);
+
+/* ---------- banco local (IndexedDB) ---------- */
+let dbp;
+function db(){
+  return dbp ??= new Promise((ok, no) => {
+    const r = indexedDB.open('agenda-teste', 5);
+    r.onupgradeneeded = () => {
+      const d = r.result, n = d.objectStoreNames;
+      if (!n.contains('reunioes')) d.createObjectStore('reunioes', {keyPath: 'id'});
+      if (!n.contains('audios')) d.createObjectStore('audios');
+      if (!n.contains('notas')) d.createObjectStore('notas');
+      if (!n.contains('anotacoes')) d.createObjectStore('anotacoes', {keyPath: 'id'});
+      if (!n.contains('contas')) d.createObjectStore('contas', {keyPath: 'id'});
+      if (!n.contains('meta')) d.createObjectStore('meta');
+      if (!n.contains('comprovantes')) d.createObjectStore('comprovantes', {keyPath: 'id'});
+      if (!n.contains('pastas')) d.createObjectStore('pastas', {keyPath: 'id'});
+      if (!n.contains('arquivos')) d.createObjectStore('arquivos');
+      if (!n.contains('cofrinho')) d.createObjectStore('cofrinho', {keyPath: 'id'});
+    };
+    r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+  });
+}
+async function tx(store, mode, fn){
+  const d = await db();
+  return new Promise((ok, no) => {
+    const t = d.transaction(store, mode), s = t.objectStore(store); let out;
+    const r = fn(s); if (r && 'onsuccess' in r) r.onsuccess = () => out = r.result;
+    t.oncomplete = () => ok(out); t.onerror = () => no(t.error);
+  });
+}
+const putRaw = (st, v, k) => tx(st, 'readwrite', s => s.put(v, k));
+const delRaw = (st, k) => tx(st, 'readwrite', s => s.delete(k));
+const get = (st, k) => tx(st, 'readonly', s => s.get(k));
+const SYNC = ['reunioes', 'anotacoes', 'contas', 'comprovantes', 'pastas', 'cofrinho'];
+/* toda mudança feita pela pessoa ganha data de atualização e vai para a nuvem */
+async function put(st, v, k){
+  if (SYNC.includes(st)){ v.atualizado = Date.now(); agendarSync(); }
+  return putRaw(st, v, k);
+}
+async function del(st, k){
+  if (SYNC.includes(st)){
+    const ap = (await get('meta', 'apagados')) || {}; ap[k] = Date.now();
+    await putRaw('meta', ap, 'apagados'); agendarSync();
+  }
+  return delRaw(st, k);
+}
+const all = st => tx(st, 'readonly', s => s.getAll());
+const allKeys = st => tx(st, 'readonly', s => s.getAllKeys());
+
+/* ---------- estado ---------- */
+let reunioes = [], notas = [], contas = [], comps = [], pastas = [], cofrinho = [];
+let aba = 'reunioes', diaSel = hoje(), mesVis = new Date(), cMes = mesDe(hoje());
+mesVis.setDate(1);
+let abertaId = null, abaSel = 'resumo';
+
+async function carregar(){
+  // anotações antigas (um texto por dia) viram anotações normais
+  for (const k of await allKeys('notas')){
+    const v = await get('notas', k);
+    if (v && v.trim()) await put('anotacoes', {id: uid('n'), dia: k, criada: Date.now(), texto: v.trim()});
+    await del('notas', k);
+  }
+  reunioes = (await all('reunioes')).sort((a,b) => b.inicio - a.inicio);
+  notas = (await all('anotacoes')).sort((a,b) => b.dia.localeCompare(a.dia) || b.criada - a.criada);
+  contas = await all('contas');
+  cofrinho = await all('cofrinho');
+  await carregarComps();
+  render();
+}
+
+/* ---------- contas: ocorrências por mês ---------- */
+function ocorrencias(mes){
+  const [y, m] = mes.split('-').map(Number), ult = new Date(y, m, 0).getDate();
+  return contas.flatMap(c => {
+    if (!c.mensal) return mesDe(c.venc) === mes ? [{c, dia: c.venc, pago: !!c.pagas?.[mes]}] : [];
+    if (mesDe(c.venc) > mes) return [];
+    const d = Math.min(Number(c.venc.slice(8)), ult);
+    return [{c, dia: `${mes}-${pad(d)}`, pago: !!c.pagas?.[mes]}];
+  }).sort((a,b) => a.dia.localeCompare(b.dia) || a.c.nome.localeCompare(b.c.nome));
+}
+
+/* ---------- navegação ---------- */
+$('#nav').onclick = e => { const b = e.target.closest('[data-aba]'); if (b){ aba = b.dataset.aba; history.replaceState(null, '', '#' + aba); render(); } };
+const h0 = location.hash.slice(1); if (['reunioes','contas','cofrinho','anotacoes','perguntar'].includes(h0)) aba = h0;
+
+/* ---------- saudação e resumo do dia ---------- */
+const nome = () => (ls.get('nome') || 'Maria').trim();
+function renderOla(){
+  const agora = new Date(), h = agora.getHours(), d = hoje();
+  const oi = h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+  $('#ola').innerHTML = `${oi}, <span style="white-space:nowrap"><em>${esc(nome())}</em> ${document.documentElement.dataset.tema === 'fofo' ? '<svg class="mini" viewBox="0 0 120 170" aria-hidden="true"><use href="#sereia"/></svg>🦋' : '✨'}</span>`;
+  document.querySelector('meta[name=theme-color]').content = document.documentElement.dataset.tema === 'fofo' ? '#fff3f8' : '#0f0e10';
+  document.title = 'Agenda da ' + nome();
+  $('#hojeData').textContent = agora.toLocaleDateString('pt-BR', {weekday: 'long', day: 'numeric', month: 'long'});
+  const rs = reunioes.filter(r => r.dia === d).length, ns = notas.filter(n => n.dia === d).length;
+  const os = ocorrencias(d.slice(0, 7)).filter(o => !o.pago);
+  const vence = os.filter(o => o.dia === d).length, atras = os.filter(o => o.dia < d).length;
+  const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
+  const chips = [];
+  if (rs) chips.push(['reunioes', 'var(--acc)', plural(rs, 'reunião hoje', 'reuniões hoje')]);
+  if (vence) chips.push(['contas', 'var(--gold)', plural(vence, 'conta vence hoje', 'contas vencem hoje')]);
+  if (atras) chips.push(['contas', 'var(--erro)', plural(atras, 'conta atrasada', 'contas atrasadas')]);
+  if (ns) chips.push(['anotacoes', 'var(--lilas)', plural(ns, 'anotação hoje', 'anotações hoje')]);
+  if (!chips.length) chips.push(['reunioes', 'var(--ok)', 'Nada pendente para hoje']);
+  $('#hojeResumo').innerHTML = chips.map(([a, c, t]) => `<button data-ir="${a}" style="--c:${c}"><i></i>${t}</button>`).join('');
+  $('#hojeResumo').querySelectorAll('[data-ir]').forEach(b => b.onclick = () => {
+    aba = b.dataset.ir; $('#busca').value = ''; abertaId = null; if (aba === 'reunioes') diaSel = d;
+    if (aba === 'contas') cMes = d.slice(0, 7); render(); });
+}
+function render(){
+  renderOla();
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.aba === aba));
+  const buscando = !!$('#busca').value.trim();
+  $('#abaReunioes').hidden = buscando || aba !== 'reunioes';
+  $('#abaContas').hidden = buscando || aba !== 'contas';
+  $('#abaCofrinho').hidden = buscando || aba !== 'cofrinho';
+  $('#abaAnotacoes').hidden = buscando || aba !== 'anotacoes';
+  $('#abaPerguntar').hidden = buscando || aba !== 'perguntar';
+  $('#avisoChave').hidden = !!ls.get('gemini_chave') || aba === 'contas' || aba === 'cofrinho';
+  renderBusca();
+  if (buscando) return;
+  if (aba === 'reunioes'){ renderCal(); $('#painelDia').hidden = !!abertaId; if (!abertaId) renderDia(); renderReuniao(); }
+  if (aba === 'contas'){ renderContas(); renderParc(); renderComps(); }
+  if (aba === 'cofrinho') renderCofrinho();
+  if (aba === 'anotacoes') renderNotas();
+  if (aba === 'perguntar') renderChat();
+}
+
+/* ---------- calendário ---------- */
+function renderCal(){
+  $('#mesNome').textContent = MESES[mesVis.getMonth()] + ' ' + mesVis.getFullYear();
+  const comR = new Set(reunioes.map(r => r.dia)), comN = new Set(notas.map(n => n.dia));
+  const ini = new Date(mesVis); ini.setDate(1 - ini.getDay());
+  const comC = new Set();
+  for (let i = -1; i <= 1; i++){ const d = new Date(mesVis.getFullYear(), mesVis.getMonth() + i, 1); ocorrencias(ymd(d).slice(0,7)).forEach(o => !o.pago && comC.add(o.dia)); }
+  const hj = hoje();
+  let h = 'DSTQQSS'.split('').map(c => `<div class="wd">${c}</div>`).join('');
+  for (let i = 0; i < 42; i++){
+    const d = new Date(ini); d.setDate(ini.getDate() + i);
+    const k = ymd(d), cls = [];
+    if (d.getMonth() !== mesVis.getMonth()) cls.push('out');
+    if (k === hj) cls.push('today');
+    if (k === diaSel) cls.push('sel');
+    const dots = (comR.has(k) ? '<i class="d-r"></i>' : '') + (comC.has(k) ? '<i class="d-c"></i>' : '') + (comN.has(k) ? '<i class="d-n"></i>' : '');
+    h += `<button data-dia="${k}" class="${cls.join(' ')}">${d.getDate()}<span class="dots">${dots}</span></button>`;
+  }
+  $('#cal').innerHTML = h;
+}
+$('#cal').onclick = e => { const b = e.target.closest('[data-dia]'); if (b) selDia(b.dataset.dia); };
+$('#mesAnt').onclick = () => { mesVis.setMonth(mesVis.getMonth() - 1); renderCal(); };
+$('#mesProx').onclick = () => { mesVis.setMonth(mesVis.getMonth() + 1); renderCal(); };
+$('#btnHoje').onclick = () => selDia(hoje());
+function selDia(k){
+  diaSel = k; const [y,m] = k.split('-').map(Number);
+  mesVis = new Date(y, m - 1, 1); abertaId = null; aba = 'reunioes'; $('#busca').value = '';
+  render();
+}
+
+/* ---------- painel do dia ---------- */
+function renderDia(){
+  const [y,m,d] = diaSel.split('-').map(Number), dt = new Date(y, m-1, d);
+  $('#diaNome').textContent = `${SEMANA[dt.getDay()]}, ${d} de ${MESES[m-1]}`;
+  const rs = reunioes.filter(r => r.dia === diaSel).sort((a,b) => a.inicio - b.inicio);
+  const cs = ocorrencias(mesDe(diaSel)).filter(o => o.dia === diaSel);
+  const ns = notas.filter(n => n.dia === diaSel);
+  let h = '';
+  if (rs.length) h += '<div class="sub">Reuniões</div>' + rs.map(itemReuniao).join('');
+  if (cs.length) h += '<div class="sub">Contas que vencem</div>' + cs.map(itemConta).join('');
+  if (ns.length) h += '<div class="sub">Anotações</div>' + ns.map(itemNota).join('');
+  $('#conteudoDia').innerHTML = h || '<div class="empty">Nada neste dia ainda.</div>';
+}
+$('#formNotaDia').onsubmit = async e => {
+  e.preventDefault(); const t = $('#notaDiaTxt').value.trim(); if (!t) return;
+  await salvarNota({id: uid('n'), dia: diaSel, criada: Date.now(), texto: t}); $('#notaDiaTxt').value = '';
+};
+
+/* ---------- reuniões ---------- */
+function itemReuniao(r){
+  const hora = new Date(r.inicio).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+  const st = r.status === 'pronta' ? '' : r.status === 'transcrevendo' ? '<span class="pill">transcrevendo…</span>' : '<span class="pill wait">sem transcrição</span>';
+  return `<button class="mtg" data-id="${esc(r.id)}"><b>${esc(r.titulo || 'Reunião')} ${st}</b><span class="muted">${hora} · ${fmtDur(r.duracao || 0)}${r.resumo ? ' · ' + esc(r.resumo.slice(0, 90)) + (r.resumo.length > 90 ? '…' : '') : ''}</span></button>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest('.mtg[data-id]'); if (b) abrir(b.dataset.id); });
+
+let audioUrl;
+async function renderReuniao(){
+  const p = $('#painelReuniao'), r = reunioes.find(x => x.id === abertaId);
+  if (!r){ p.hidden = true; return; }
+  p.hidden = false;
+  const blob = await obterAudio(r);
+  if (abertaId !== r.id) return;
+  if (audioUrl) URL.revokeObjectURL(audioUrl);
+  audioUrl = blob ? URL.createObjectURL(blob) : null;
+  const data = new Date(r.inicio).toLocaleString('pt-BR', {dateStyle:'long', timeStyle:'short'});
+  const lista = (t, a) => a?.length ? `<h3 style="margin-top:14px">${t}</h3><ul class="l">${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+  const tabs = [['resumo','Resumo'],['transcricao','Transcrição'],['notas','Minhas anotações']];
+  let corpo = '';
+  if (abaSel === 'resumo'){
+    corpo = r.status === 'pronta'
+      ? `<p style="margin:0">${esc(r.resumo)}</p>${lista('Decisões', r.decisoes)}${lista('Tarefas e próximos passos', r.tarefas)}`
+      : `<div class="empty">${r.status === 'transcrevendo' ? `<span class="spin"></span>O Gemini está ${r.origem === 'texto' ? 'lendo' : 'ouvindo'} a reunião…` : 'Ainda não transcrita.'}</div>`;
+  } else if (abaSel === 'transcricao'){
+    corpo = r.transcricao ? `<div class="tx">${marcar(esc(r.transcricao))}</div>` : '<div class="empty">Sem transcrição ainda.</div>';
+  } else {
+    corpo = `<textarea id="notaReuniao" style="min-height:200px" placeholder="Suas anotações sobre esta reunião…">${esc(r.notas || '')}</textarea><p class="muted" id="notaRSalva" style="margin:4px 0 0">&nbsp;</p>`;
+  }
+  p.innerHTML = `
+    <div class="row between">
+      <button id="voltar">‹ Voltar</button>
+      <div class="row">
+        ${r.status !== 'transcrevendo' && (blob || r.origem === 'texto') ? `<button id="btnTrans" class="pri">${r.origem === 'texto' ? (r.status === 'pronta' ? 'Resumir de novo' : 'Resumir com Gemini') : r.status === 'pronta' ? 'Transcrever de novo' : 'Transcrever com Gemini'}</button>` : ''}
+        <button id="btnExport">Baixar PDF</button>
+        <button id="btnApagar" class="del">Apagar</button>
+      </div>
+    </div>
+    <input id="tituloR" value="${esc(r.titulo || '')}" placeholder="Nome da reunião" style="font:600 24px var(--titulo)">
+    <p class="muted" style="margin:0">${esc(data)} · ${fmtDur(r.duracao || 0)}${r.participantes?.length ? ' · ' + esc(r.participantes.join(', ')) : ''}</p>
+    ${audioUrl ? `<audio controls src="${audioUrl}"></audio>` : r.origem === 'texto' ? '<p class="muted">Importada de uma transcrição (sem áudio).</p>' : '<p class="muted">Áudio não disponível.</p>'}
+    ${r.erro ? `<div class="msg err">${esc(r.erro)}${r.erroDetalhe ? `<details style="margin-top:6px"><summary>ver detalhes</summary><div style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;margin-top:6px">${esc(r.erroDetalhe)}</div></details>` : ''}</div>` : ''}
+    ${r.status === 'pronta' ? `<div class="zap">
+      <a class="wa" target="_blank" rel="noopener" href="${linkZap(r, ls.get('zap_numero'))}">Enviar no WhatsApp${ls.get('zap_numero') ? ' (pra mim)' : ''}</a>
+      ${ls.get('zap_numero') ? `<a class="wa2" target="_blank" rel="noopener" href="${linkZap(r, '')}">Enviar pra outra pessoa</a>` : ''}
+      ${navigator.canShare?.({files: [new File([''], 'a.pdf', {type: 'application/pdf'})]}) ? '<button type="button" id="btnShareArq">Enviar PDF com a transcrição</button>' : ''}
+    </div>` : ''}
+    <div class="tabs">${tabs.map(([k,t]) => `<button data-sub="${k}" class="${k === abaSel ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <div>${corpo}</div>`;
+  $('#voltar').onclick = () => { abertaId = null; render(); };
+  p.querySelector('.tabs').onclick = e => { const b = e.target.closest('[data-sub]'); if (b){ abaSel = b.dataset.sub; renderReuniao(); } };
+  $('#tituloR').onchange = async e => { r.titulo = e.target.value.trim(); await put('reunioes', r); };
+  $('#btnTrans') && ($('#btnTrans').onclick = () => transcrever(r.id));
+  carregarPdf().catch(() => {});
+  $('#btnExport').onclick = () => perguntarParticipantes(r, async () => { try { await carregarPdf(); baixar(pdfReuniao(r), nomeArquivo(r)); } catch { exportar(r); } });
+  p.querySelectorAll('.zap a').forEach(a => a.onclick = e => { e.preventDefault(); perguntarParticipantes(r, () => window.open(linkZap(r, a.classList.contains('wa') ? ls.get('zap_numero') : ''), '_blank')); });
+  $('#btnShareArq') && ($('#btnShareArq').onclick = () => perguntarParticipantes(r, async () => {
+    let arq;
+    try { await carregarPdf(); arq = new File([pdfReuniao(r)], nomeArquivo(r), {type: 'application/pdf'}); }
+    catch { arq = new File([textoCompleto(r)], nomeArquivo(r).replace(/pdf$/, 'txt'), {type: 'text/plain'}); }
+    try { await navigator.share({title: r.titulo || 'Reunião', files: [arq]}); } catch {}
+  }));
+  confirmar($('#btnApagar'), 'Apagar', () => apagarReuniao(r.id));
+  const nr = $('#notaReuniao');
+  if (nr){ let t; nr.oninput = () => { clearTimeout(t); $('#notaRSalva').textContent = 'salvando…';
+    t = setTimeout(async () => { r.notas = nr.value; await put('reunioes', r); $('#notaRSalva').textContent = 'salvo'; }, 500); }; }
+}
+function confirmar(b, rotulo, fn){
+  b.onclick = () => {
+    if (b.dataset.conf){ fn(); return; }
+    b.dataset.conf = 1; b.textContent = 'Confirmar?';
+    setTimeout(() => { if (b.isConnected){ delete b.dataset.conf; b.textContent = rotulo; } }, 4000);
+  };
+}
+function marcar(html){
+  const q = $('#busca').value.trim(); if (!q) return html;
+  const re = new RegExp(esc(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+  return html.replace(re, m => `<mark>${m}</mark>`);
+}
+function abrir(id){
+  const buscando = !!$('#busca').value.trim();
+  abertaId = id; abaSel = buscando ? 'transcricao' : 'resumo'; aba = 'reunioes';
+  const r = reunioes.find(x => x.id === id);
+  if (r){ diaSel = r.dia; const [y,m] = r.dia.split('-').map(Number); mesVis = new Date(y, m-1, 1); }
+  $('#busca').value = '';
+  render(); $('#painelReuniao').scrollIntoView({behavior:'smooth', block:'start'});
+}
+async function apagarReuniao(id){
+  await del('reunioes', id); await del('audios', id);
+  reunioes = reunioes.filter(r => r.id !== id); abertaId = null; render();
+}
+/* relatório pra WhatsApp: negrito com *asteriscos* */
+/* ---------- pergunta os participantes antes de enviar ---------- */
+let partR, partFn, partSel = [];
+function perguntarParticipantes(r, fn){
+  partR = r; partFn = fn; partSel = [...new Set((r.participantes || []).map(x => x.trim()).filter(Boolean))];
+  $('#pNovo').value = ''; desenharPart(); $('#dlgPart').showModal();
+}
+function desenharPart(){
+  $('#pLista').innerHTML = partSel.length ? partSel.map((n, i) => `<button type="button" data-tira="${i}">${esc(n)}<span>✕</span></button>`).join('') : '<span class="muted">Ninguém ainda. Adicione abaixo.</span>';
+  const vistos = new Map();
+  reunioes.forEach(x => (x.participantes || []).forEach(n => { n = n.trim(); if (n && !/^pessoa \d+$/i.test(n)) vistos.set(n, (vistos.get(n) || 0) + 1); }));
+  const sug = [...vistos].filter(([n]) => !partSel.some(s => s.toLowerCase() === n.toLowerCase())).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([n]) => n);
+  $('#pSugBox').hidden = !sug.length;
+  $('#pSug').innerHTML = sug.map(n => `<button type="button" data-poe="${esc(n)}">+ ${esc(n)}</button>`).join('');
+}
+const addPart = () => { $('#pNovo').value.split(/[,;]/).map(x => x.trim()).filter(Boolean).forEach(n => partSel.some(s => s.toLowerCase() === n.toLowerCase()) || partSel.push(n)); $('#pNovo').value = ''; desenharPart(); };
+$('#pAdd').onclick = addPart;
+$('#pNovo').onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); addPart(); } };
+$('#pLista').onclick = e => { const b = e.target.closest('[data-tira]'); if (b){ partSel.splice(+b.dataset.tira, 1); desenharPart(); } };
+$('#pSug').onclick = e => { const b = e.target.closest('[data-poe]'); if (b){ partSel.push(b.dataset.poe); desenharPart(); } };
+$('#pCancela').onclick = () => $('#dlgPart').close();
+$('#formPart').onsubmit = e => {
+  e.preventDefault(); addPart();
+  const r = partR, fn = partFn; $('#dlgPart').close();
+  r.participantes = [...partSel]; put('reunioes', r);
+  fn(); // chama já, dentro do toque, para o celular deixar compartilhar
+  renderReuniao();
+};
+function relatorioZap(r){
+  const quando = new Date(r.inicio).toLocaleString('pt-BR', {dateStyle: 'short', timeStyle: 'short'});
+  const lista = a => (a || []).map(x => '• ' + x).join('\n');
+  return [`📋 *${r.titulo || 'Reunião'}*`, `📅 ${quando} · ${fmtDur(r.duracao || 0)}`, ...(r.participantes?.length ? [`👥 ${r.participantes.join(', ')}`] : []), '',
+    '*Resumo*', r.resumo || '-',
+    ...(r.decisoes?.length ? ['', '*✅ Decisões*', lista(r.decisoes)] : []),
+    ...(r.tarefas?.length ? ['', '*📌 Tarefas e próximos passos*', lista(r.tarefas)] : []),
+    ...(r.notas?.trim() ? ['', '*📝 Minhas anotações*', r.notas.trim()] : [])].join('\n');
+}
+function numeroZap(n){ n = String(n || '').replace(/\D/g, ''); return n.length === 10 || n.length === 11 ? '55' + n : n; }
+function linkZap(r, numero){
+  let t = relatorioZap(r); if (t.length > 3500) t = t.slice(0, 3480) + '…';
+  return `https://wa.me/${numeroZap(numero)}?text=${encodeURIComponent(t)}`;
+}
+const nomeArquivo = r => `${r.dia} ${(r.titulo || 'reuniao').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\u2013\u2014]/g, '-').replace(/[^\w .,()-]/g, '').trim()}.pdf`;
+function textoCompleto(r){
+  return [r.titulo || 'Reunião', new Date(r.inicio).toLocaleString('pt-BR'), ...(r.participantes?.length ? ['Participantes: ' + r.participantes.join(', ')] : []), '',
+    'RESUMO', r.resumo || '-', '', 'DECISÕES', ...(r.decisoes || []).map(x => '- ' + x), '',
+    'TAREFAS', ...(r.tarefas || []).map(x => '- ' + x), '', 'MINHAS ANOTAÇÕES', r.notas || '-', '',
+    'TRANSCRIÇÃO', r.transcricao || '-'].join('\n');
+}
+function exportar(r){
+  baixar(new Blob([textoCompleto(r)], {type:'text/plain;charset=utf-8'}), nomeArquivo(r).replace(/pdf$/, 'txt'));
+}
+
+/* ---------- PDF da reunião ---------- */
+let pdfLib;
+function carregarPdf(){
+  return pdfLib ??= new Promise((ok, erro) => {
+    if (window.jspdf) return ok();
+    const s = document.createElement('script'); s.src = '../jspdf.min.js'; s.onload = () => ok(); s.onerror = () => { pdfLib = null; erro(new Error('sem PDF')); };
+    document.head.append(s);
+  });
+}
+function pdfReuniao(r){
+  const doc = new jspdf.jsPDF({unit: 'mm', format: 'a4'});
+  const W = 210, M = 20, L = W - 2 * M, ROSE = [176, 108, 86], OURO = [201, 163, 91], TINTA = [34, 30, 32], CINZA = [120, 112, 108];
+  // fontes padrão do PDF só têm letras latinas: tira emoji e símbolos que não existem nelas
+  const limpa = t => String(t || '').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, '-').replace(/\u2026/g, '...')
+    .replace(/[^\n\t\u0020-\u007e\u00a0-\u00ff\u2022]/g, '').replace(/ +([.,!?;:])/g, '$1').replace(/[ \t]+\n/g, '\n');
+  let y = M;
+  const novaPag = h => { if (y + h > 297 - 18){ doc.addPage(); y = M; } };
+  const txt = (t, {tam = 10.5, fonte = 'helvetica', estilo = 'normal', cor = TINTA, rec = 0, esp = 1.45, depois = 0} = {}) => {
+    doc.setFont(fonte, estilo); doc.setFontSize(tam); doc.setTextColor(...cor);
+    const lh = tam * 0.3528 * esp;
+    for (const linha of doc.splitTextToSize(limpa(t), L - rec)){ novaPag(lh); doc.text(linha, M + rec, y + lh * 0.75); y += lh; }
+    y += depois;
+  };
+  const secao = t => { y += 4; novaPag(16); txt(t, {tam: 14, fonte: 'times', estilo: 'bold', cor: ROSE, depois: 1.5}); };
+  const lista = a => a.forEach(x => { novaPag(6); doc.setFillColor(...OURO); doc.circle(M + 1.3, y + 2.6, 0.8, 'F'); txt(x, {rec: 5, depois: 1.2}); });
+  // cabeçalho
+  txt('AGENDA DA ' + nome().toUpperCase() + '  ·  RELATÓRIO DE REUNIÃO', {tam: 8, cor: ROSE, depois: 2});
+  txt(r.titulo || 'Reunião', {tam: 24, fonte: 'times', estilo: 'bold', esp: 1.2, depois: 1.5});
+  const quando = new Date(r.inicio).toLocaleString('pt-BR', {dateStyle: 'long', timeStyle: 'short'});
+  txt(quando + (r.duracao ? '  ·  ' + fmtDur(r.duracao) : ''), {tam: 10, cor: CINZA});
+  if (r.participantes?.length) txt('Participantes: ' + r.participantes.join(', '), {tam: 10, cor: CINZA});
+  y += 3; doc.setDrawColor(...OURO); doc.setLineWidth(0.5); doc.line(M, y, M + L, y); y += 4;
+  if (r.resumo){ secao('Resumo'); txt(r.resumo); }
+  if (r.decisoes?.length){ secao('Decisões'); lista(r.decisoes); }
+  if (r.tarefas?.length){ secao('Tarefas e próximos passos'); lista(r.tarefas); }
+  if (r.notas?.trim()){ secao('Minhas anotações'); txt(r.notas.trim()); }
+  if (r.transcricao){
+    secao('Transcrição');
+    for (const par of r.transcricao.split(/\n+/).map(x => x.trim()).filter(Boolean)){
+      const m = par.match(/^(\[[\d:]+\])?\s*([^:\n]{1,40}):\s*([\s\S]*)$/);
+      if (m){ novaPag(10); txt((m[1] ? m[1] + '  ' : '') + m[2], {tam: 9, estilo: 'bold', cor: m[1] ? ROSE : TINTA, depois: 0.3}); txt(m[3], {tam: 10, depois: 2.2}); }
+      else txt(par, {tam: 10, depois: 2.2});
+    }
+  }
+  const n = doc.getNumberOfPages();
+  for (let i = 1; i <= n; i++){
+    doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...CINZA);
+    doc.text(limpa(r.titulo || 'Reunião').slice(0, 70), M, 297 - 10); doc.text(`${i} / ${n}`, W - M, 297 - 10, {align: 'right'});
+  }
+  return doc.output('blob');
+}
+function baixar(blob, nome){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+/* ---------- contas ---------- */
+function itemConta(o){
+  const late = !o.pago && o.dia < hoje();
+  const st = o.pago ? '<span class="pill paid">paga</span>' : late ? '<span class="pill late">atrasada</span>' : '';
+  return `<div class="conta${o.pago ? ' pg' : ''}">
+    <input type="checkbox" data-pagar="${esc(o.c.id)}" data-mes="${mesDe(o.dia)}" ${o.pago ? 'checked' : ''} aria-label="Marcar como paga">
+    <div><button type="button" class="nm nmb" data-editar-conta="${esc(o.c.id)}">${o.c.importante ? '⭐ ' : ''}${esc(o.c.nome)} ${st}</button><div class="muted">vence ${br(o.dia).slice(0,5)}${o.c.mensal ? ' · todo mês' : ''}${o.c.importante && o.c.parcelas ? ' · ' + (() => { const p = parcelasDe(o.c); return o.pago ? `parcela ${p.pagas} de ${p.total}` : `parcela ${Math.min(p.pagas + 1, p.total)} de ${p.total}`; })() : ''}</div>
+      ${(() => { const cp = comps.find(x => x.contaId === o.c.id && x.mes === mesDe(o.dia)); return cp ? `<button type="button" class="anexo" data-ver-comp="${cp.id}">🧾 ver comprovante</button>` : o.c.importante ? `<button type="button" class="anexo" data-anexar="${esc(o.c.id)}" data-mes="${mesDe(o.dia)}">📎 anexar comprovante</button>` : ''; })()}</div>
+    <span class="v">${reais(o.c.valor)}</span>
+    <button class="mini del" data-apagar-conta="${esc(o.c.id)}" title="Apagar">✕</button>
+  </div>`;
+}
+function renderContas(){
+  const [y, m] = cMes.split('-').map(Number);
+  $('#cMesNome').textContent = MESES[m-1] + ' ' + y;
+  const os = ocorrencias(cMes);
+  const tot = os.reduce((s, o) => s + o.c.valor, 0), pago = os.filter(o => o.pago).reduce((s, o) => s + o.c.valor, 0);
+  $('#sTotal').textContent = reais(tot); $('#sPago').textContent = reais(pago); $('#sFalta').textContent = reais(tot - pago);
+  $('#sBar').style.width = tot ? (pago / tot * 100) + '%' : 0;
+  const ab = os.filter(o => !o.pago), pg = os.filter(o => o.pago);
+  $('#listaContas').innerHTML = !os.length ? '<div class="empty">Nenhuma conta neste mês. Adicione abaixo.</div>' :
+    (ab.length ? '<div class="sub">A pagar</div>' + ab.map(itemConta).join('') : '<div class="msg" style="background:var(--soft3);color:var(--ok)">Tudo pago neste mês.</div>') +
+    (pg.length ? '<div class="sub">Pagas</div>' + pg.map(itemConta).join('') : '');
+}
+const mudaMes = n => { const [y, m] = cMes.split('-').map(Number); cMes = ymd(new Date(y, m - 1 + n, 1)).slice(0, 7); renderContas(); };
+$('#cMesAnt').onclick = () => mudaMes(-1); $('#cMesProx').onclick = () => mudaMes(1);
+document.addEventListener('change', async e => {
+  const cb = e.target.closest('[data-pagar]'); if (!cb) return;
+  const c = contas.find(x => x.id === cb.dataset.pagar); if (!c) return;
+  c.pagas = {...(c.pagas || {})}; if (cb.checked) c.pagas[cb.dataset.mes] = Date.now(); else delete c.pagas[cb.dataset.mes];
+  await put('contas', c); render();
+});
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-apagar-conta]'); if (!b) return;
+  const c = contas.find(x => x.id === b.dataset.apagarConta); if (!c) return;
+  if (!b.dataset.conf){ b.dataset.conf = 1; b.textContent = c.mensal ? 'Apagar de todos os meses?' : 'Apagar?';
+    setTimeout(() => { if (b.isConnected){ delete b.dataset.conf; b.textContent = '✕'; } }, 4000); return; }
+  await del('contas', c.id); contas = contas.filter(x => x.id !== c.id); render();
+});
+$('#formConta').onsubmit = async e => {
+  e.preventDefault();
+  const v = Math.round(parseFloat($('#cValor').value.replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) * 100);
+  if (!isFinite(v) || v <= 0){ $('#cValor').setCustomValidity('Valor inválido'); $('#cValor').reportValidity(); return; }
+  const imp = $('#cImp').checked;
+  const c = {id: uid('c'), nome: $('#cNome').value.trim(), valor: v, venc: $('#cVenc').value, mensal: $('#cMensal').checked || imp, importante: imp, pagas: {}, criada: Date.now()};
+  await put('contas', c); contas.push(c);
+  cMes = mesDe(c.venc); $('#formConta').reset(); $('#cVenc').value = hoje(); render();
+  if (imp) editarConta(c.id); // pede o número de parcelas
+};
+$('#cValor').oninput = () => $('#cValor').setCustomValidity('');
+$('#cVenc').value = hoje();
+
+/* ---------- cofrinho: desafio dos 250 quadradinhos (R$ 30.000 em 2027) ---------- */
+const COFRE_META = 30000, COFRE_TOTAL = 250; // 1 + 2 + ... + 250 = R$ 31.375
+let cofreSorteado = null;
+const quadradinhos = () => cofrinho.filter(x => x.id?.startsWith('cf-2027-'));
+function renderCofrinho(){
+  renderCaixinha();
+  const quad = quadradinhos();
+  const pintados = new Map(quad.map(x => [x.valor, x]));
+  const guardado = quad.reduce((s, x) => s + x.valor, 0);
+  $('#cofreGuardado').textContent = reais(guardado * 100);
+  $('#cofreFalta').textContent = reais(Math.max(0, COFRE_META - guardado) * 100);
+  $('#cofreQtd').textContent = pintados.size + ' de ' + COFRE_TOTAL;
+  $('#cofreBar').style.width = Math.min(100, guardado / COFRE_META * 100) + '%';
+  const ultimo = [...quad].sort((a, b) => (b.atualizado || b.criada || 0) - (a.atualizado || a.criada || 0))[0];
+  $('#cofreInfo').textContent =
+    pintados.size === COFRE_TOTAL ? '🎉 Você completou todos os quadradinhos: R$ 31.375 guardados!' :
+    guardado >= COFRE_META ? '🎉 Meta de R$ 30.000 batida! O que pintar agora é bônus.' :
+    ultimo ? `Último guardado: ${reais(ultimo.valor * 100)} em ${br(ultimo.dia)}. Continue no seu ritmo, sem pressa. 💛` :
+    'Comece pelo valor que couber hoje — até o quadradinho de R$ 1 já conta. 💛';
+  let h = '';
+  for (let n = 1; n <= COFRE_TOTAL; n++){
+    const on = pintados.has(n);
+    h += `<button type="button" data-cofre="${n}" class="${on ? 'on' : ''}${n === cofreSorteado && !on ? ' sorteado' : ''}" aria-pressed="${on}" title="${on ? 'Guardado em ' + br(pintados.get(n).dia) + ' — toque para desfazer' : 'Toque quando guardar ' + reais(n * 100)}">${n}</button>`;
+  }
+  $('#cofreGrid').innerHTML = h;
+}
+$('#cofreGrid').onclick = async e => {
+  const b = e.target.closest('[data-cofre]'); if (!b) return;
+  const n = Number(b.dataset.cofre), id = 'cf-2027-' + n;
+  if (quadradinhos().some(x => x.valor === n)){
+    await del('cofrinho', id);
+    cofrinho = cofrinho.filter(x => x.id !== id);
+    $('#cofreSorteio').textContent = '';
+  } else {
+    const x = {id, valor: n, dia: hoje(), criada: Date.now()};
+    await put('cofrinho', x);
+    cofrinho.push(x);
+    if (cofreSorteado === n){ cofreSorteado = null; $('#cofreSorteio').textContent = '🎉 Guardado! Um a menos.'; }
+  }
+  renderCofrinho();
+};
+$('#cofreSortear').onclick = () => {
+  const livres = [];
+  for (let n = 1; n <= COFRE_TOTAL; n++) if (!quadradinhos().some(x => x.valor === n)) livres.push(n);
+  if (!livres.length){ $('#cofreSorteio').textContent = 'Não sobrou nenhum: desafio completo! 🎉'; return; }
+  cofreSorteado = livres[Math.floor(Math.random() * livres.length)];
+  $('#cofreSorteio').textContent = `Saiu o ${cofreSorteado}: guardar ${reais(cofreSorteado * 100)}. Topa?`;
+  renderCofrinho();
+  document.querySelector(`[data-cofre="${cofreSorteado}"]`)?.scrollIntoView({behavior: 'smooth', block: 'center'});
+};
+
+/* ---------- caixinha (eu + pai): separada do desafio ----------
+   Fica na mesma gaveta 'cofrinho' (que já sincroniza e entra no backup),
+   mas com registros próprios: 'caixa-config' (saldo base + parte do pai)
+   e um registro por depósito/retirada. Valores em centavos. */
+const parseReais = v => {
+  const t = String(v ?? '').trim().replace(/[^\d,.-]/g, '');
+  if (!t) return NaN;
+  const n = parseFloat(t.replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
+  return isFinite(n) ? Math.round(n * 100) : NaN;
+};
+const fmtInput = c => (c / 100).toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const caixaConfig = () => cofrinho.find(x => x.id === 'caixa-config') || {saldoBase: 0, partePai: 0};
+const caixaMovs = () => cofrinho.filter(x => x.tipo === 'deposito' || x.tipo === 'retirada')
+  .sort((a, b) => b.dia.localeCompare(a.dia) || (b.criada || 0) - (a.criada || 0));
+const caixaLiquido = () => caixaMovs().reduce((s, x) => s + (x.tipo === 'deposito' ? x.valorCentavos : -x.valorCentavos), 0);
+const caixaSaldo = () => (caixaConfig().saldoBase || 0) + caixaLiquido();
+let cxTipo = 'deposito', cxConfigEditando = false;
+
+function renderCaixinha(){
+  const total = caixaSaldo(), pai = caixaConfig().partePai || 0, minha = total - pai;
+  $('#cxTotal').textContent = reais(total);
+  $('#cxPaiResumo').textContent = reais(pai);
+  $('#cxMinha').textContent = reais(minha);
+  $('#cxMinha').style.color = minha < 0 ? 'var(--erro)' : 'var(--ok)';
+  const aviso = $('#cxAviso');
+  aviso.hidden = !(total < 0 || minha < 0);
+  aviso.textContent = total < 0
+    ? `⚠️ O saldo total está negativo (${reais(total)}). Confira o saldo e o histórico.`
+    : minha < 0 ? `⚠️ A parte do pai está maior que o saldo total: a sua parte está negativa em ${reais(-minha)}.` : '';
+  if (!cxConfigEditando){
+    $('#cxSaldo').value = fmtInput(total);
+    $('#cxPai').value = fmtInput(pai);
+  }
+  if (!$('#cxData').value) $('#cxData').value = hoje();
+  const movs = caixaMovs();
+  $('#cxHistorico').innerHTML = !movs.length
+    ? '<div class="empty">Nenhum depósito ou retirada ainda.</div>'
+    : movs.map(x => `<div class="cx-mov">
+        <div><b>${x.tipo === 'deposito' ? '⬆️ Depósito' : '⬇️ Retirada'}${x.obs ? ' · ' + esc(x.obs) : ''}</b>
+        <span class="muted">${br(x.dia)}</span></div>
+        <span class="v ${x.tipo === 'deposito' ? 'pos' : 'neg'}">${x.tipo === 'deposito' ? '+' : '−'} ${reais(x.valorCentavos)}</span>
+        <button type="button" class="mini del" data-cx-apagar="${esc(x.id)}" title="Apagar lançamento">✕</button>
+      </div>`).join('');
+  atualizarSimulacaoCaixa();
+}
+function atualizarSimulacaoCaixa(){
+  const v = parseReais($('#cxValor').value), total = caixaSaldo(), pai = caixaConfig().partePai || 0, minha = total - pai;
+  const box = $('#cxSimulacao'), btn = $('#cxConfirmar');
+  box.classList.remove('alerta');
+  if (!isFinite(v) || v <= 0){
+    box.hidden = true; btn.disabled = true;
+    btn.textContent = cxTipo === 'deposito' ? 'Confirmar depósito' : 'Confirmar retirada';
+    return;
+  }
+  box.hidden = false;
+  if (cxTipo === 'deposito'){
+    box.textContent = `Se depositar ${reais(v)}, o total fica ${reais(total + v)}.`;
+    btn.disabled = false; btn.textContent = 'Confirmar depósito';
+  } else if (v > total){
+    box.classList.add('alerta');
+    box.textContent = `⚠️ Não dá para retirar ${reais(v)}: só tem ${reais(total)} na caixinha.`;
+    btn.disabled = true; btn.textContent = 'Confirmar retirada';
+  } else if (minha - v < 0){
+    box.classList.add('alerta');
+    box.textContent = `⚠️ Se retirar ${reais(v)}, o total fica ${reais(total - v)}. Você estaria usando ${reais(v - minha)} do dinheiro do seu pai.`;
+    btn.disabled = false; btn.textContent = 'Confirmar retirada mesmo assim';
+  } else {
+    box.textContent = `Se retirar ${reais(v)}, o total fica ${reais(total - v)}.`;
+    btn.disabled = false; btn.textContent = 'Confirmar retirada';
+  }
+}
+function setCxTipo(t){
+  cxTipo = t;
+  $('#cxTipoDeposito').classList.toggle('on', t === 'deposito');
+  $('#cxTipoRetirada').classList.toggle('on', t === 'retirada');
+  atualizarSimulacaoCaixa();
+}
+$('#cxTipoDeposito').onclick = () => setCxTipo('deposito');
+$('#cxTipoRetirada').onclick = () => setCxTipo('retirada');
+$('#cxValor').oninput = atualizarSimulacaoCaixa;
+for (const id of ['#cxSaldo', '#cxPai']) $(id).oninput = () => {
+  cxConfigEditando = true; $(id).setCustomValidity('');
+  const total = parseReais($('#cxSaldo').value), pai = parseReais($('#cxPai').value);
+  if (isFinite(total) && isFinite(pai))
+    $('#cxConfigInfo').textContent = `Toque em Salvar para gravar o saldo de ${reais(total)}.`;
+};
+$('#formCaixaConfig').onsubmit = async e => {
+  e.preventDefault();
+  const total = parseReais($('#cxSaldo').value), pai = $('#cxPai').value.trim() ? parseReais($('#cxPai').value) : 0;
+  if (!isFinite(total) || total < 0){ $('#cxSaldo').setCustomValidity('Digite o saldo total, ex.: 1.500,00'); $('#cxSaldo').reportValidity(); return; }
+  if (!isFinite(pai) || pai < 0){ $('#cxPai').setCustomValidity('Digite a parte do pai, ex.: 800,00'); $('#cxPai').reportValidity(); return; }
+  // guarda a base para o total bater com o digitado, sem apagar o histórico
+  const cfg = {id: 'caixa-config', tipo: 'caixa-config', saldoBase: total - caixaLiquido(), partePai: pai,
+    criada: caixaConfig().criada || Date.now()};
+  await put('cofrinho', cfg);
+  cofrinho = [...cofrinho.filter(x => x.id !== cfg.id), cfg];
+  cxConfigEditando = false;
+  renderCofrinho();
+  $('#cxConfigInfo').textContent = `Salvo ✓ Saldo de ${reais(total)}.`;
+};
+$('#formCaixaMov').onsubmit = async e => {
+  e.preventDefault();
+  const v = parseReais($('#cxValor').value);
+  if (!isFinite(v) || v <= 0){ $('#cxValor').setCustomValidity('Digite o valor, ex.: 100,00'); $('#cxValor').reportValidity(); return; }
+  if (cxTipo === 'retirada' && v > caixaSaldo()){ atualizarSimulacaoCaixa(); return; }
+  const x = {id: uid('cx'), tipo: cxTipo, valorCentavos: v, dia: $('#cxData').value || hoje(),
+    obs: $('#cxObs').value.trim(), criada: Date.now()};
+  await put('cofrinho', x);
+  cofrinho.push(x);
+  $('#cxValor').value = ''; $('#cxObs').value = ''; $('#cxData').value = hoje();
+  renderCofrinho();
+};
+$('#cxHistorico').onclick = async e => {
+  const b = e.target.closest('[data-cx-apagar]'); if (!b) return;
+  if (!b.dataset.conf){ b.dataset.conf = 1; b.textContent = 'Apagar?';
+    setTimeout(() => { if (b.isConnected){ delete b.dataset.conf; b.textContent = '✕'; } }, 4000); return; }
+  await del('cofrinho', b.dataset.cxApagar);
+  cofrinho = cofrinho.filter(x => x.id !== b.dataset.cxApagar);
+  renderCofrinho();
+};
+
+/* ---------- anotações ---------- */
+function itemNota(n){
+  const hora = new Date(n.criada).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+  return `<div class="nota" data-nota="${esc(n.id)}"><p>${marcar(esc(n.texto))}</p>
+    <div class="row between"><span class="muted">${br(n.dia)} · ${hora}</span>
+    <span class="row"><button class="mini" data-editar="${esc(n.id)}">Editar</button><button class="mini del" data-apagar-nota="${esc(n.id)}">Apagar</button></span></div></div>`;
+}
+function renderNotas(){
+  if (!$('#nData').value) $('#nData').value = hoje();
+  if (!notas.length){ $('#listaNotas').innerHTML = '<div class="empty">Nenhuma anotação ainda. Escreva a primeira acima.</div>'; return; }
+  let h = '', dia = '';
+  for (const n of notas){
+    if (n.dia !== dia){ dia = n.dia; const [y,m,d] = dia.split('-').map(Number);
+      h += `<div class="sub" style="${h ? '' : 'margin-top:0'}">${SEMANA[new Date(y,m-1,d).getDay()]}, ${d} de ${MESES[m-1]} de ${y}</div>`; }
+    h += itemNota(n);
+  }
+  $('#listaNotas').innerHTML = h;
+}
+async function salvarNota(n){
+  await put('anotacoes', n);
+  notas = [n, ...notas.filter(x => x.id !== n.id)].sort((a,b) => b.dia.localeCompare(a.dia) || b.criada - a.criada);
+  render();
+}
+$('#formNota').onsubmit = async e => {
+  e.preventDefault(); const t = $('#nTexto').value.trim(); if (!t) return;
+  await salvarNota({id: uid('n'), dia: $('#nData').value || hoje(), criada: Date.now(), texto: t});
+  $('#nTexto').value = '';
+};
+document.addEventListener('click', async e => {
+  const a = e.target.closest('[data-apagar-nota]');
+  if (a){
+    if (!a.dataset.conf){ a.dataset.conf = 1; a.textContent = 'Confirmar?'; setTimeout(() => { if (a.isConnected){ delete a.dataset.conf; a.textContent = 'Apagar'; } }, 4000); return; }
+    await del('anotacoes', a.dataset.apagarNota); notas = notas.filter(n => n.id !== a.dataset.apagarNota); render(); return;
+  }
+  const ed = e.target.closest('[data-editar]'); if (!ed) return;
+  const n = notas.find(x => x.id === ed.dataset.editar), box = ed.closest('.nota');
+  box.innerHTML = `<textarea>${esc(n.texto)}</textarea><div class="row between" style="margin-top:8px"><input type="date" value="${n.dia}" style="width:auto"><span class="row"><button class="mini" data-x>Cancelar</button><button class="mini pri" data-ok>Salvar</button></span></div>`;
+  box.querySelector('textarea').focus();
+  box.querySelector('[data-x]').onclick = () => render();
+  box.querySelector('[data-ok]').onclick = () => { const t = box.querySelector('textarea').value.trim(); if (t) salvarNota({...n, texto: t, dia: box.querySelector('input').value || n.dia}); };
+});
+
+/* anotação falada: grava um áudio curto e o Gemini transcreve */
+let nRec;
+$('#nMic').onclick = async () => {
+  const info = $('#nInfo');
+  if (nRec && nRec.state === 'recording'){ nRec.stop(); return; }
+  if (!ls.get('gemini_chave')){ $('#dlgConfig').showModal(); return; }
+  let st; try { st = await navigator.mediaDevices.getUserMedia({audio: true}); } catch { info.hidden = false; info.textContent = 'Não consegui usar o microfone.'; return; }
+  const mime = tipos.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+  nRec = new MediaRecorder(st, mime ? {mimeType: mime} : {}); const pd = [];
+  nRec.ondataavailable = e => e.data.size && pd.push(e.data);
+  nRec.onstop = async () => {
+    st.getTracks().forEach(t => t.stop());
+    $('#nMic').classList.remove('micon'); $('#nMic').textContent = '🎤 Falar';
+    info.hidden = false; info.innerHTML = '<span class="spin"></span>Transcrevendo…';
+    try {
+      const blob = new Blob(pd, {type: nRec.mimeType || 'audio/webm'});
+      const j = await gemini([{inline_data: {mime_type: blob.type.split(';')[0], data: await b64(blob)}},
+        {text: 'Transcreva este áudio em português, exatamente como foi dito, com pontuação. Responda só com o texto, sem comentários.'}]);
+      const t = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
+      const ta = $('#nTexto'); ta.value = (ta.value.trim() ? ta.value.trim() + '\n' : '') + t; info.hidden = true;
+    } catch (e) { info.textContent = 'Não deu para transcrever: ' + e.message; }
+  };
+  nRec.start(); $('#nMic').classList.add('micon'); $('#nMic').textContent = '■ Parar';
+  info.hidden = false; info.textContent = 'Fale agora. Clique em Parar quando terminar.';
+};
+
+/* ---------- contas por voz ---------- */
+let cRec;
+const SCHEMA_CONTAS = {type: 'OBJECT', properties: {ouvido: {type: 'STRING'}, contas: {type: 'ARRAY', items: {type: 'OBJECT', properties: {
+  nome: {type: 'STRING'}, valor: {type: 'NUMBER'}, dia: {type: 'INTEGER'}, data: {type: 'STRING'}, mensal: {type: 'BOOLEAN'}}, required: ['nome', 'valor', 'mensal']}}}, required: ['ouvido', 'contas']};
+function vencDe(o){
+  if (o.data && /^\d{4}-\d{2}-\d{2}$/.test(o.data)) return o.data;
+  const d = Math.min(31, Math.max(1, o.dia || new Date().getDate())), h = new Date();
+  // dia que já passou neste mês: começa no mês que vem
+  let y = h.getFullYear(), m = h.getMonth() + (d < h.getDate() ? 1 : 0); if (m > 11){ m = 0; y++; }
+  return `${y}-${pad(m + 1)}-${pad(Math.min(d, new Date(y, m + 1, 0).getDate()))}`;
+}
+function mostrarContasVoz(ouvido, lista){
+  const box = $('#cVoz'); box.hidden = false;
+  if (!lista.length){ box.innerHTML = `<div class="msg err">Não entendi nenhuma conta em “${esc(ouvido)}”. Tente de novo falando nome, dia e valor.</div>`; return; }
+  box.innerHTML = `<p class="muted" style="margin:0">Ouvi: “${esc(ouvido)}”</p>` + lista.map((c, i) => `<div class="conta"><input type="checkbox" data-v="${i}" checked aria-label="Incluir">
+    <div><b>${esc(c.nome)}</b><br><span class="muted">${reais(c.valor)} · ${c.mensal ? 'todo dia ' + Number(c.venc.slice(8)) : 'vence ' + br(c.venc)}</span></div></div>`).join('') +
+    `<div class="row"><button class="pri" id="cVozOk">Adicionar ${lista.length > 1 ? 'contas' : 'conta'}</button><button id="cVozNao">Cancelar</button></div>`;
+  box.scrollIntoView({behavior: 'smooth', block: 'center'});
+  $('#cVozNao').onclick = () => { box.hidden = true; };
+  $('#cVozOk').onclick = async () => {
+    const sel = lista.filter((_, i) => box.querySelector(`[data-v="${i}"]`).checked);
+    for (const c of sel){ await put('contas', c); contas.push(c); }
+    box.hidden = true; if (sel.length) cMes = mesDe(sel[0].venc); render();
+  };
+}
+$('#cMic').onclick = async () => {
+  const box = $('#cVoz'), b = $('#cMic');
+  if (cRec && cRec.state === 'recording'){ cRec.stop(); return; }
+  if (!ls.get('gemini_chave')){ $('#dlgConfig').showModal(); return; }
+  let st; try { st = await navigator.mediaDevices.getUserMedia({audio: true}); } catch { box.hidden = false; box.innerHTML = '<div class="msg err">Não consegui usar o microfone.</div>'; return; }
+  const mime = tipos.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+  cRec = new MediaRecorder(st, mime ? {mimeType: mime} : {}); const pd = [];
+  cRec.ondataavailable = e => e.data.size && pd.push(e.data);
+  cRec.onstop = async () => {
+    st.getTracks().forEach(t => t.stop());
+    b.classList.remove('micon'); b.innerHTML = '🎤 Falar a conta<small>Ex.: “aluguel todo dia 10, 475” ou “luz dia 15, 180 e internet dia 20, 99,90”</small>';
+    box.hidden = false; box.innerHTML = '<p class="muted" style="margin:0"><span class="spin"></span>Entendendo…</p>';
+    try {
+      const blob = new Blob(pd, {type: cRec.mimeType || 'audio/webm'});
+      const j = await gemini([{inline_data: {mime_type: blob.type.split(';')[0], data: await b64(blob)}}, {text:
+        `Hoje é ${hoje()}. A pessoa está falando contas a pagar para anotar (em português do Brasil). Em "ouvido", escreva o que ela disse.
+Em "contas", liste cada conta: nome curto com inicial maiúscula (ex.: Aluguel, Luz, Cartão Nubank); valor em reais como número (ex.: "475" = 475, "99 e 90" ou "99,90" = 99.9, "mil e duzentos" = 1200);
+mensal = true se ela disser "todo mês", "todo dia X", "mensal" ou se for claramente uma conta fixa como aluguel, luz, água, internet, condomínio;
+dia = dia do vencimento (1 a 31) quando for mensal ou quando só disser o dia; data = AAAA-MM-DD apenas quando ela disser um mês ou data específica de uma conta única. Se não entender nenhuma conta, deixe a lista vazia.`}],
+        {responseMimeType: 'application/json', responseSchema: SCHEMA_CONTAS});
+      const o = JSON.parse((j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join(''));
+      const lista = (o.contas || []).filter(c => c.nome && c.valor > 0).map(c => ({id: uid('c'), nome: c.nome.trim(), valor: Math.round(c.valor * 100),
+        venc: vencDe(c), mensal: !!c.mensal, pagas: {}, criada: Date.now()}));
+      mostrarContasVoz(o.ouvido || '', lista);
+    } catch (e) { box.innerHTML = `<div class="msg err">Não deu para entender: ${esc(e.message || String(e))}</div>`; }
+  };
+  cRec.start(); b.classList.add('micon'); b.innerHTML = '■ Parar<small>Fale a conta agora e toque em Parar</small>';
+  box.hidden = false; box.innerHTML = '<p class="muted" style="margin:0">Ouvindo… fale nome, dia e valor.</p>';
+};
+
+/* ---------- contas importantes: parcelas ---------- */
+function parcelasDe(c){
+  const meses = Object.keys(c.pagas || {}).filter(k => c.pagas[k]).sort();
+  const pagas = Math.max(0, (c.parcelaBase || 0) + meses.length), total = c.parcelas || 0;
+  return {pagas, total, faltam: Math.max(0, total - pagas), ultimoMes: meses.at(-1)};
+}
+function renderParc(){
+  const imps = contas.filter(c => c.importante);
+  $('#cardParc').hidden = !imps.length;
+  $('#listaParc').innerHTML = imps.map(c => {
+    const p = parcelasDe(c), pct = p.total ? Math.round(p.pagas / p.total * 100) : 0;
+    const ult = comps.filter(x => x.contaId === c.id).sort((a, b) => (b.mes || b.dia).localeCompare(a.mes || a.dia))[0];
+    const [uy, um] = (p.ultimoMes || '').split('-').map(Number);
+    return `<div class="parc">
+      <div class="row between"><button type="button" class="nmb" data-editar-conta="${c.id}">⭐ ${esc(c.nome)}</button><span class="v">${reais(c.valor)}/mês</span></div>
+      ${p.total ? `<div class="bar"><i style="width:${pct}%"></i></div>
+        <div><b>Paguei ${p.pagas} de ${p.total}</b> (${pct}%) · faltam <b>${p.faltam}</b> · ainda falta ${reais(p.faltam * c.valor)}</div>`
+        : `<div class="muted">Toque no nome e informe o total de parcelas para eu acompanhar.</div>`}
+      <div class="muted">${p.ultimoMes ? `Último mês pago: ${MESES[um - 1]} ${uy}` : 'Nenhum mês marcado como pago aqui ainda'}${p.total && p.faltam ? ` · próxima: parcela ${p.pagas + 1}, todo dia ${Number(c.venc.slice(8))}` : p.total ? ' · 🎉 quitado!' : ''}</div>
+      ${ult ? `<button type="button" class="anexo" data-ver-comp="${ult.id}">🧾 último comprovante</button>` : ''}
+    </div>`;
+  }).join('');
+}
+let contaEd = null;
+function editarConta(id){
+  const c = contas.find(x => x.id === id); if (!c) return; contaEd = c;
+  $('#ecNome').value = c.nome; $('#ecValor').value = (c.valor / 100).toFixed(2).replace('.', ','); $('#ecVenc').value = c.venc;
+  $('#ecMensal').checked = !!c.mensal; $('#ecImp').checked = !!c.importante; $('#ecParc').hidden = !c.importante;
+  $('#ecTotal').value = c.parcelas || ''; $('#ecPagas').value = c.parcelas || c.parcelaBase ? parcelasDe(c).pagas : '';
+  $('#ecPasta').innerHTML = pastas.map(p => `<option value="${p.id}" ${p.id === (c.pasta || (/refin|financ/i.test(c.nome) ? 'pa-refin' : 'pa-comprovantes')) ? 'selected' : ''}>${esc(p.nome)}</option>`).join('');
+  $('#dlgConta').showModal();
+}
+$('#ecImp').onchange = () => { $('#ecParc').hidden = !$('#ecImp').checked; if ($('#ecImp').checked) $('#ecMensal').checked = true; };
+$('#ecCancela').onclick = () => $('#dlgConta').close();
+$('#formEdConta').onsubmit = async e => {
+  e.preventDefault(); const c = contaEd; if (!c) return;
+  const v = Math.round(parseFloat($('#ecValor').value.replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) * 100);
+  if (!isFinite(v) || v <= 0){ $('#ecValor').setCustomValidity('Valor inválido'); $('#ecValor').reportValidity(); return; }
+  c.nome = $('#ecNome').value.trim() || c.nome; c.valor = v; c.venc = $('#ecVenc').value || c.venc; c.mensal = $('#ecMensal').checked;
+  c.importante = $('#ecImp').checked;
+  if (c.importante){
+    const tot = parseInt($('#ecTotal').value), ja = parseInt($('#ecPagas').value);
+    c.parcelas = tot > 0 ? tot : null; c.pasta = $('#ecPasta').value;
+    // "quantas já paguei" conta tudo; o app soma daqui pra frente cada mês marcado como pago
+    if (ja >= 0) c.parcelaBase = ja - Object.keys(c.pagas || {}).filter(k => c.pagas[k]).length;
+  }
+  await put('contas', c); $('#dlgConta').close(); render();
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-editar-conta]'); if (b) editarConta(b.dataset.editarConta); });
+$('#ecValor').oninput = () => $('#ecValor').setCustomValidity('');
+
+/* ---------- comprovantes ---------- */
+const PASTAS_PADRAO = [{id: 'pa-comprovantes', nome: 'Comprovantes', ordem: 1}, {id: 'pa-refin', nome: 'Refinanciamento', ordem: 2}, {id: 'pa-futuros', nome: 'Futuros comprovantes', ordem: 3}];
+let pastaSel = 'pa-comprovantes', compAberto = null, anexarPara = null;
+const thumbs = new Map();
+async function carregarComps(){
+  comps = (await all('comprovantes')).sort((a, b) => b.dia.localeCompare(a.dia) || b.criada - a.criada);
+  const ps = await all('pastas'), apag = (await get('meta', 'apagados')) || {};
+  for (const p of PASTAS_PADRAO) if (!ps.some(x => x.id === p.id) && !apag[p.id]){ const n = {...p, criada: 0}; await putRaw('pastas', n); ps.push(n); }
+  pastas = ps.sort((a, b) => (a.ordem || 99) - (b.ordem || 99) || a.nome.localeCompare(b.nome));
+  if (!pastas.some(p => p.id === pastaSel)) pastaSel = pastas[0]?.id;
+}
+const iconeDe = c => /pdf/.test(c.tipo) ? '📄' : /image/.test(c.tipo) ? '🖼️' : '🧾';
+function renderComps(){
+  $('#listaPastas').innerHTML = pastas.map(p => `<button type="button" data-pasta="${p.id}" class="${p.id === pastaSel ? 'on' : ''}">📁 ${esc(p.nome)} <small>${comps.filter(c => c.pasta === p.id).length}</small></button>`).join('') +
+    '<button type="button" id="novaPasta">＋ Nova pasta</button>';
+  const p = pastas.find(x => x.id === pastaSel);
+  $('#pastaAcoes').innerHTML = p ? `<button type="button" class="mini" id="renPasta">Renomear pasta</button>${p.id !== 'pa-comprovantes' ? '<button type="button" class="mini del" id="apaPasta">Apagar pasta</button>' : ''}` : '';
+  const lista = comps.filter(c => c.pasta === pastaSel);
+  let mes = '', html = '';
+  for (const c of lista){
+    const m = c.dia.slice(0, 7);
+    if (m !== mes){ mes = m; const [y, mm] = m.split('-').map(Number); html += `<div class="sub">${MESES[mm - 1]} ${y}</div>`; }
+    const conta = c.contaId ? contas.find(x => x.id === c.contaId) : null;
+    html += `<button type="button" class="comp" data-ver-comp="${c.id}"><span class="th" data-th="${c.id}">${iconeDe(c)}</span>
+      <span><b>${esc(c.nome)}</b><span class="muted" style="font-size:14px">${br(c.dia)}${conta ? ' · ' + esc(conta.nome) : ''}${c.banco ? ' · ' + esc(c.banco) : ''}${c.lendo ? ' · <span class="spin"></span>lendo…' : ''}</span></span>
+      <span class="v">${c.valor ? reais(c.valor) : ''}</span></button>`;
+  }
+  $('#listaComps').innerHTML = html || `<div class="empty">Nada nesta pasta ainda. Toque em <b>📎 Adicionar comprovante</b> para guardar fotos, prints ou PDFs.</div>`;
+  // miniaturas das fotos
+  lista.filter(c => /image/.test(c.tipo)).forEach(async c => {
+    let u = thumbs.get(c.id);
+    if (!u){ const b = await get('arquivos', c.id); if (!b) return; u = URL.createObjectURL(b); thumbs.set(c.id, u); }
+    const el = $('#listaComps').querySelector(`[data-th="${c.id}"]`); if (el) el.innerHTML = `<img src="${u}" alt="">`;
+  });
+}
+$('#listaPastas').onclick = async e => {
+  if (e.target.closest('#novaPasta')){
+    const n = prompt('Nome da nova pasta:'); if (!n?.trim()) return;
+    const p = {id: uid('pa'), nome: n.trim(), ordem: 50, criada: Date.now()}; await put('pastas', p); pastas.push(p); pastaSel = p.id; renderComps(); return;
+  }
+  const b = e.target.closest('[data-pasta]'); if (b){ pastaSel = b.dataset.pasta; renderComps(); }
+};
+$('#pastaAcoes').onclick = async e => {
+  const p = pastas.find(x => x.id === pastaSel); if (!p) return;
+  if (e.target.closest('#renPasta')){ const n = prompt('Novo nome da pasta:', p.nome); if (n?.trim()){ p.nome = n.trim(); await put('pastas', p); renderComps(); } }
+  if (e.target.closest('#apaPasta')){
+    const n = comps.filter(c => c.pasta === p.id).length;
+    if (!confirm(n ? `Apagar a pasta "${p.nome}"? Os ${n} comprovantes dela vão para a pasta "Comprovantes".` : `Apagar a pasta "${p.nome}"?`)) return;
+    for (const c of comps.filter(c => c.pasta === p.id)){ c.pasta = 'pa-comprovantes'; await put('comprovantes', c); }
+    await del('pastas', p.id); pastas = pastas.filter(x => x.id !== p.id); pastaSel = 'pa-comprovantes'; renderComps();
+  }
+};
+async function reduzirFoto(f){
+  // foto do celular é grande: diminui para guardar e sincronizar mais rápido
+  if (!/^image\//.test(f.type) || f.size < 600000) return f;
+  try {
+    const bm = await createImageBitmap(f), k = Math.min(1, 2000 / Math.max(bm.width, bm.height));
+    const cv = document.createElement('canvas'); cv.width = Math.round(bm.width * k); cv.height = Math.round(bm.height * k);
+    cv.getContext('2d').drawImage(bm, 0, 0, cv.width, cv.height);
+    const b = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.82));
+    return b && b.size < f.size ? b : f;
+  } catch { return f; }
+}
+async function guardarComp(f, extra = {}){
+  const blob = await reduzirFoto(f), id = uid('cp'), tipo = blob.type || f.type || 'application/octet-stream';
+  const ext = /pdf/.test(tipo) ? 'pdf' : /png/.test(tipo) ? 'png' : /jpe?g/.test(tipo) ? 'jpg' : ((f.name || '').split('.').pop() || 'bin').toLowerCase();
+  const c = {id, pasta: pastaSel, nome: (f.name || '').replace(/\.[^.]+$/, '') || 'Comprovante', tipo, tamanho: blob.size,
+    dia: hoje(), criada: Date.now(), arquivo: `comprovantes/${id}.${ext}`, ...extra};
+  await putRaw('arquivos', blob, id); await put('comprovantes', c);
+  comps.unshift(c); return c;
+}
+$('#compArq').onchange = async e => {
+  const fs = [...e.target.files]; e.target.value = '';
+  const novos = []; for (const f of fs) novos.push(await guardarComp(f));
+  renderComps(); for (const c of novos) await lerComp(c);
+};
+// lê o comprovante com o Gemini e preenche nome, valor, data e banco
+async function lerComp(c){
+  if (!ls.get('gemini_chave')) return;
+  c.lendo = true; renderComps();
+  try {
+    const blob = await get('arquivos', c.id);
+    const j = await gemini([{inline_data: {mime_type: (blob.type || 'image/jpeg').split(';')[0], data: await b64(blob)}},
+      {text: 'Este arquivo é um comprovante de pagamento, boleto ou documento financeiro brasileiro. Extraia: descricao (curta, ex.: "Pix para Copel", "Boleto condomínio", "Parcela do refinanciamento"), valor em reais como número, data do pagamento no formato AAAA-MM-DD e o banco ou app de onde saiu (ex.: Nubank, Itaú, Caixa). Se algo não aparecer, deixe vazio.'}],
+      {responseMimeType: 'application/json', responseSchema: {type: 'OBJECT', properties: {descricao: {type: 'STRING'}, valor: {type: 'NUMBER'}, data: {type: 'STRING'}, banco: {type: 'STRING'}}}}, 60);
+    const o = JSON.parse((j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('') || '{}');
+    if (o.descricao && !c.contaId) c.nome = o.descricao;
+    if (o.valor > 0 && !c.valor) c.valor = Math.round(o.valor * 100);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(o.data || '')) c.dia = o.data;
+    if (o.banco) c.banco = o.banco;
+  } catch {}
+  delete c.lendo; await put('comprovantes', c);
+  comps.sort((a, b) => b.dia.localeCompare(a.dia) || b.criada - a.criada); renderComps();
+}
+// anexar direto numa conta: guarda na pasta Comprovantes e marca a conta como paga
+const inpAnexo = Object.assign(document.createElement('input'), {type: 'file', accept: 'image/*,application/pdf', hidden: true});
+document.body.append(inpAnexo);
+inpAnexo.onchange = async () => {
+  const f = inpAnexo.files[0]; inpAnexo.value = ''; if (!f || !anexarPara) return;
+  const {conta, mes} = anexarPara; anexarPara = null;
+  const antes = pastaSel; pastaSel = conta.pasta && pastas.some(p => p.id === conta.pasta) ? conta.pasta : 'pa-comprovantes';
+  const jaPaga = !!conta.pagas?.[mes];
+  conta.pagas = {...(conta.pagas || {}), [mes]: conta.pagas?.[mes] || Date.now()}; await put('contas', conta);
+  const pc = parcelasDe(conta);
+  const c = await guardarComp(f, {nome: conta.nome + (conta.parcelas ? ` · parcela ${jaPaga ? pc.pagas : pc.pagas} de ${pc.total}` : ' · ' + MESES[Number(mes.slice(5)) - 1]), contaId: conta.id, mes, valor: conta.valor});
+  pastaSel = antes;
+  render(); lerComp(c);
+};
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-anexar]');
+  if (a){ const conta = contas.find(x => x.id === a.dataset.anexar); if (conta){ anexarPara = {conta, mes: a.dataset.mes}; inpAnexo.click(); } return; }
+  const v = e.target.closest('[data-ver-comp]'); if (v) verComp(v.dataset.verComp);
+});
+let vcUrl;
+async function verComp(id){
+  const c = comps.find(x => x.id === id); if (!c) return;
+  compAberto = c;
+  $('#vcNome').textContent = c.nome; $('#vcTitulo').value = c.nome; $('#vcDia').value = c.dia;
+  $('#vcValor').value = c.valor ? (c.valor / 100).toFixed(2).replace('.', ',') : '';
+  $('#vcPasta').innerHTML = pastas.map(p => `<option value="${p.id}" ${p.id === c.pasta ? 'selected' : ''}>${esc(p.nome)}</option>`).join('');
+  $('#vcCorpo').innerHTML = '<div class="empty"><span class="spin"></span>Abrindo…</div>';
+  if (!$('#dlgComp').open) $('#dlgComp').showModal();
+  const blob = await obterArquivo(c);
+  if (compAberto !== c) return;
+  if (vcUrl) URL.revokeObjectURL(vcUrl);
+  vcUrl = blob ? URL.createObjectURL(blob) : null;
+  $('#vcCorpo').innerHTML = !blob ? '<div class="empty">O arquivo não está neste aparelho nem na nuvem.</div>'
+    : /image/.test(c.tipo) ? `<img src="${vcUrl}" alt="" style="width:100%;display:block">`
+    : /pdf/.test(c.tipo) ? `<iframe src="${vcUrl}" title="Comprovante" style="width:100%;height:55vh;border:0;background:#fff"></iframe>`
+    : '<div class="empty">Toque em Abrir para ver o arquivo.</div>';
+}
+async function salvarVc(){
+  const c = compAberto; if (!c) return;
+  c.nome = $('#vcTitulo').value.trim() || c.nome; c.pasta = $('#vcPasta').value; if ($('#vcDia').value) c.dia = $('#vcDia').value;
+  const v = Math.round(parseFloat($('#vcValor').value.replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) * 100);
+  c.valor = isFinite(v) && v > 0 ? v : null;
+  await put('comprovantes', c); comps.sort((a, b) => b.dia.localeCompare(a.dia) || b.criada - a.criada); $('#vcNome').textContent = c.nome; render();
+}
+['#vcTitulo', '#vcPasta', '#vcDia', '#vcValor'].forEach(s => $(s).onchange = salvarVc);
+$('#vcFechar').onclick = () => $('#dlgComp').close();
+$('#vcAbrir').onclick = () => { if (vcUrl) window.open(vcUrl, '_blank'); };
+$('#vcShare').onclick = async () => {
+  const c = compAberto, blob = c && await obterArquivo(c); if (!blob) return;
+  const nomeArq = (c.nome.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w .,()-]/g, '').trim() || 'comprovante') + '.' + c.arquivo.split('.').pop();
+  const f = new File([blob], nomeArq, {type: c.tipo});
+  if (navigator.canShare?.({files: [f]})){ try { await navigator.share({files: [f], title: c.nome}); } catch {} }
+  else baixar(blob, nomeArq);
+};
+confirmar($('#vcApagar'), 'Apagar', async () => {
+  const c = compAberto; if (!c) return;
+  await del('comprovantes', c.id); await delRaw('arquivos', c.id); comps = comps.filter(x => x.id !== c.id);
+  $('#dlgComp').close(); render();
+});
+
+/* ---------- perguntar às reuniões ---------- */
+const conversa = []; let pensando = false;
+const dataBr = t => new Date(t).toLocaleString('pt-BR', {dateStyle: 'short', timeStyle: 'short'});
+function baseDeConhecimento(){
+  const rs = reunioes.filter(r => r.resumo || r.transcricao || r.notas).sort((a, b) => b.inicio - a.inicio);
+  const bloco = (r, comTx) => [`### REUNIÃO [[${r.id}]] · ${dataBr(r.inicio)} · ${r.titulo || 'Reunião'}`,
+    r.participantes?.length ? 'Participantes: ' + r.participantes.join(', ') : '', r.resumo ? 'Resumo: ' + r.resumo : '',
+    r.decisoes?.length ? 'Decisões:\n' + r.decisoes.map(x => '- ' + x).join('\n') : '',
+    r.tarefas?.length ? 'Tarefas:\n' + r.tarefas.map(x => '- ' + x).join('\n') : '',
+    r.notas?.trim() ? 'Minhas anotações: ' + r.notas.trim() : '', comTx && r.transcricao ? 'Transcrição:\n' + r.transcricao : ''].filter(Boolean).join('\n');
+  // cabe muita coisa no Gemini; se passar do limite, as reuniões mais antigas vão só com o resumo
+  let total = 0; const LIM = 1500000;
+  const partes = rs.map(r => { const c = bloco(r, true); if (total + c.length < LIM){ total += c.length; return c; } const b = bloco(r, false); total += b.length; return b; });
+  const ns = notas.slice(0, 400).map(n => `- ${br(n.dia)}: ${n.texto}`).join('\n');
+  const cs = contas.map(c => `- ${c.nome}${c.importante && c.parcelas ? ` (financiamento: paguei ${parcelasDe(c).pagas} de ${c.parcelas} parcelas)` : ''}: ${reais(c.valor)}, vence ${c.mensal ? 'todo dia ' + Number(c.venc.slice(8)) : br(c.venc)}${Object.keys(c.pagas || {}).length ? ' (pagas: ' + Object.keys(c.pagas).filter(k => c.pagas[k]).join(', ') + ')' : ''}`).join('\n');
+  const cps = comps.slice(0, 500).map(c => `- ${br(c.dia)}: ${c.nome}${c.valor ? ', ' + reais(c.valor) : ''}${c.banco ? ', ' + c.banco : ''} (pasta ${pastas.find(p => p.id === c.pasta)?.nome || ''})`).join('\n');
+  return `Hoje é ${br(hoje())}.\n\n${partes.join('\n\n') || '(nenhuma reunião transcrita ainda)'}\n\n### ANOTAÇÕES\n${ns || '(nenhuma)'}\n\n### CONTAS\n${cs || '(nenhuma)'}\n\n### COMPROVANTES GUARDADOS\n${cps || '(nenhum)'}`;
+}
+function mdLeve(t){
+  // negrito, listas e parágrafos; [[id]] vira botão da reunião
+  const linhas = esc(t).split('\n'); let html = '', lista = false;
+  for (let l of linhas){
+    l = l.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+    if (/^\s*[-*•]\s+/.test(l)){ if (!lista){ html += '<ul>'; lista = true; } html += '<li>' + l.replace(/^\s*[-*•]\s+/, '') + '</li>'; continue; }
+    if (lista){ html += '</ul>'; lista = false; }
+    if (l.trim()) html += '<p>' + l + '</p>';
+  }
+  if (lista) html += '</ul>';
+  return html.replace(/\[\[(r[\w-]+)\]\]/g, (m, id) => { const r = reunioes.find(x => x.id === id);
+    return r ? `<button type="button" class="fonte" data-abrir="${id}">🧜‍♀️ ${esc(r.titulo || 'Reunião')} · ${br(r.dia).slice(0, 5)}</button>` : ''; });
+}
+function renderChat(){
+  const c = $('#chat');
+  c.innerHTML = (conversa.length ? '' : `<div class="empty">${reunioes.some(r => r.resumo) ? 'Pergunte qualquer coisa sobre suas reuniões. 💬' : 'Quando você tiver reuniões transcritas, dá para perguntar sobre elas aqui.'}</div>`) +
+    conversa.map(m => `<div class="bal ${m.quem}">${m.quem === 'eu' ? esc(m.texto) : mdLeve(m.texto)}</div>`).join('') +
+    (pensando ? '<div class="bal ia"><span class="spin"></span>Procurando nas suas reuniões…</div>' : '');
+  const sug = ['Quais tarefas estão comigo?', 'Resume minhas reuniões desta semana', 'O que foi decidido na última reunião?', 'Quais contas vencem este mês?'];
+  $('#chatSugs').innerHTML = conversa.length ? '<button type="button" id="chatLimpar">Nova conversa</button>' : sug.map(t => `<button type="button" data-sug="${esc(t)}">${esc(t)}</button>`).join('');
+  $('#chatEnviar').disabled = pensando;
+}
+$('#chat').onclick = e => { const b = e.target.closest('[data-abrir]'); if (b){ aba = 'reunioes'; abrir(b.dataset.abrir); } };
+$('#chatSugs').onclick = e => {
+  if (e.target.closest('#chatLimpar')){ conversa.length = 0; renderChat(); return; }
+  const b = e.target.closest('[data-sug]'); if (b){ $('#chatTxt').value = b.dataset.sug; perguntar(); }
+};
+$('#chatForm').onsubmit = e => { e.preventDefault(); perguntar(); };
+$('#chatTxt').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); perguntar(); } };
+async function perguntar(){
+  const q = $('#chatTxt').value.trim(); if (!q || pensando) return;
+  if (!ls.get('gemini_chave')){ $('#dlgConfig').showModal(); return; }
+  $('#chatTxt').value = ''; conversa.push({quem: 'eu', texto: q}); pensando = true; renderChat();
+  const hist = conversa.slice(-9, -1).map(m => (m.quem === 'eu' ? 'Pergunta: ' : 'Resposta: ') + m.texto).join('\n\n');
+  const instr = `Você é a assistente pessoal de ${nome()}. Responda em português do Brasil, de forma curta, simpática e direta, usando SÓ as informações abaixo (reuniões, anotações e contas dela).
+Sempre que usar algo de uma reunião, cite a reunião escrevendo o código dela exatamente como aparece, por exemplo [[r123abc]], logo depois da informação. Não invente datas, nomes nem números. Se a resposta não estiver nas informações, diga que não encontrou nas reuniões.
+Use listas com "- " quando houver vários itens e **negrito** para o que for mais importante.`;
+  try {
+    const j = await gemini([{text: instr + '\n\n===== INFORMAÇÕES =====\n' + baseDeConhecimento() + '\n===== FIM =====\n\n' + (hist ? 'Conversa até agora:\n' + hist + '\n\n' : '') + 'Pergunta: ' + q}],
+      {maxOutputTokens: 4096}, 120);
+    const t = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
+    conversa.push({quem: 'ia', texto: t || 'Não consegui responder agora. Tente de novo.'});
+  } catch (e) { conversa.push({quem: 'ia', texto: 'Não deu para perguntar ao Gemini: ' + (e.message || e)}); }
+  pensando = false; renderChat();
+  $('#chat').lastElementChild?.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+}
+let qRec;
+$('#chatMic').onclick = async () => {
+  const b = $('#chatMic');
+  if (qRec && qRec.state === 'recording'){ qRec.stop(); return; }
+  if (!ls.get('gemini_chave')){ $('#dlgConfig').showModal(); return; }
+  let st; try { st = await navigator.mediaDevices.getUserMedia({audio: true}); } catch { return; }
+  const mime = tipos.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+  qRec = new MediaRecorder(st, mime ? {mimeType: mime} : {}); const pd = [];
+  qRec.ondataavailable = e => e.data.size && pd.push(e.data);
+  qRec.onstop = async () => {
+    st.getTracks().forEach(t => t.stop()); b.classList.remove('micon'); b.textContent = '…';
+    try {
+      const blob = new Blob(pd, {type: qRec.mimeType || 'audio/webm'});
+      const j = await gemini([{inline_data: {mime_type: blob.type.split(';')[0], data: await b64(blob)}}, {text: 'Transcreva esta pergunta em português, exatamente como foi dita. Responda só com o texto.'}]);
+      $('#chatTxt').value = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
+      b.textContent = '🎤'; perguntar();
+    } catch { b.textContent = '🎤'; }
+  };
+  qRec.start(); b.classList.add('micon'); b.textContent = '■';
+};
+
+/* ---------- busca ---------- */
+function renderBusca(){
+  const q = $('#busca').value.trim().toLowerCase(), p = $('#painelBusca');
+  if (!q){ p.hidden = true; return; }
+  const rs = reunioes.filter(r => [r.titulo, r.resumo, r.transcricao, r.notas, ...(r.tarefas || []), ...(r.decisoes || [])].join(' ').toLowerCase().includes(q));
+  const ns = notas.filter(n => n.texto.toLowerCase().includes(q));
+  const cs = contas.filter(c => c.nome.toLowerCase().includes(q));
+  const cps = comps.filter(c => [c.nome, c.banco].join(' ').toLowerCase().includes(q));
+  p.hidden = false;
+  p.innerHTML = `<h2>Resultados para “${esc(q)}”</h2>
+    ${rs.length ? '<div class="sub">Reuniões</div>' + rs.map(r => itemReuniao(r).replace('<b>', `<b><span class="muted">${br(r.dia)}</span> `)).join('') : ''}
+    ${cs.length ? '<div class="sub">Contas</div>' + cs.map(c => `<button class="mtg" data-ir-conta="${mesDe(c.venc)}"><b>${esc(c.nome)}</b><span class="muted">${reais(c.valor)} · vence ${br(c.venc)}${c.mensal ? ' · todo mês' : ''}</span></button>`).join('') : ''}
+    ${ns.length ? '<div class="sub">Anotações</div>' + ns.map(itemNota).join('') : ''}
+    ${cps.length ? '<div class="sub">Comprovantes</div>' + cps.map(c => `<button class="mtg" data-ver-comp="${c.id}"><b>🧾 ${esc(c.nome)}</b><span class="muted">${br(c.dia)}${c.valor ? ' · ' + reais(c.valor) : ''} · ${esc(pastas.find(p => p.id === c.pasta)?.nome || '')}</span></button>`).join('') : ''}
+    ${!rs.length && !ns.length && !cs.length && !cps.length ? '<div class="empty">Nada encontrado.</div>' : ''}`;
+  p.querySelectorAll('[data-ir-conta]').forEach(b => b.onclick = () => { cMes = b.dataset.irConta; aba = 'contas'; $('#busca').value = ''; render(); });
+}
+let buscaT; $('#busca').oninput = () => { clearTimeout(buscaT); buscaT = setTimeout(() => { abertaId = null; render(); }, 200); };
+
+/* ---------- gravação de reunião ---------- */
+let rec, chunks = [], t0 = 0, acumulado = 0, timer, ctx, analyser, wakeLock;
+const tipos = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg;codecs=opus'];
+let fontes = [];
+$('#btnRec').onclick = () => rec && rec.state !== 'inactive' ? parar() : iniciar(false);
+$('#btnPc').onclick = () => rec && rec.state !== 'inactive' ? parar() : iniciar(true);
+$('#btnPc').hidden = !navigator.mediaDevices?.getDisplayMedia || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+$('#btnBloq').hidden = !/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+$('#btnBloq').onclick = () => { $('#boxBloq').hidden = !$('#boxBloq').hidden; };
+$('#btnEscolherGrav').onclick = () => $('#arquivo').click();
+const pararTudo = () => fontes.forEach(s => s.getTracks().forEach(t => t.stop()));
+async function iniciar(doPc){
+  fontes = [];
+  let tela = null, mic = null;
+  if (doPc){
+    $('#recInfo').textContent = 'Escolha a tela ou a aba da reunião e marque “Compartilhar áudio do sistema” (ou “áudio da guia”).';
+    try {
+      tela = await navigator.mediaDevices.getDisplayMedia({video: true, audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false},
+        systemAudio: 'include', selfBrowserSurface: 'exclude', surfaceSwitching: 'include'});
+    } catch { $('#recInfo').textContent = 'Gravação cancelada.'; return; }
+    if (!tela.getAudioTracks().length){
+      tela.getTracks().forEach(t => t.stop());
+      $('#recInfo').textContent = 'Veio sem som. Tente de novo e, na janela de compartilhar, ligue “Compartilhar áudio do sistema” (tela inteira, para o app do Teams) ou “Compartilhar áudio da guia” (Teams no navegador).';
+      return;
+    }
+    fontes.push(tela);
+  }
+  try {
+    mic = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true}});
+    fontes.push(mic);
+  } catch (e) {
+    if (!tela){ $('#recInfo').textContent = 'Não consegui usar o microfone. Permita o acesso no navegador (ícone de cadeado na barra de endereço).'; return; }
+  }
+  ctx = new AudioContext(); ctx.resume?.(); analyser = ctx.createAnalyser(); analyser.fftSize = 512;
+  let gravar = mic;
+  if (tela){
+    // junta o som da reunião com o seu microfone numa trilha só
+    const dest = ctx.createMediaStreamDestination();
+    for (const s of fontes){ const src = ctx.createMediaStreamSource(new MediaStream(s.getAudioTracks())); src.connect(dest); src.connect(analyser); }
+    gravar = dest.stream;
+    tela.getTracks().forEach(t => t.addEventListener('ended', () => rec?.state !== 'inactive' && parar()));
+  } else ctx.createMediaStreamSource(mic).connect(analyser);
+  const mime = tipos.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+  rec = new MediaRecorder(gravar, mime ? {mimeType: mime, audioBitsPerSecond: tela ? 48000 : 32000} : {});
+  chunks = []; acumulado = 0; t0 = Date.now();
+  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  rec.onstop = salvarGravacao;
+  rec.start(10000);
+  const buf = new Uint8Array(analyser.fftSize);
+  timer = setInterval(() => {
+    const s = acumulado + (rec.state === 'recording' ? (Date.now() - t0) / 1000 : 0);
+    $('#tempo').textContent = fmtDur(s);
+    analyser.getByteTimeDomainData(buf); let m = 0; for (const v of buf) m = Math.max(m, Math.abs(v - 128));
+    $('#nivel').style.width = Math.min(100, m / 64 * 100) + '%';
+  }, 100);
+  try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {}
+  const b = doPc ? $('#btnPc') : $('#btnRec');
+  b.classList.add('on'); b.innerHTML = doPc ? '■ Parar gravação do computador' : 'Parar';
+  (doPc ? $('#btnRec') : $('#btnPc')).disabled = true;
+  $('#btnPausa').disabled = false; $('#btnPausa').textContent = 'Pausar';
+  $('#recInfo').textContent = tela
+    ? (mic ? 'Gravando o som da reunião e o seu microfone. Pode usar fone. Deixe esta aba aberta.' : 'Gravando só o som da reunião (o microfone não foi liberado).')
+    : 'Gravando. Deixe esta aba aberta.';
+  window.onbeforeunload = () => true;
+}
+$('#btnPausa').onclick = () => {
+  if (!rec) return;
+  if (rec.state === 'recording'){ rec.pause(); acumulado += (Date.now() - t0) / 1000; $('#btnPausa').textContent = 'Continuar'; $('#recInfo').textContent = 'Pausado.'; }
+  else if (rec.state === 'paused'){ rec.resume(); t0 = Date.now(); $('#btnPausa').textContent = 'Pausar'; $('#recInfo').textContent = 'Gravando. Deixe esta aba aberta.'; }
+};
+function parar(){
+  if (rec.state === 'recording') acumulado += (Date.now() - t0) / 1000;
+  rec.stop(); pararTudo();
+  clearInterval(timer); ctx?.close(); wakeLock?.release?.().catch(() => {});
+  $('#btnRec').classList.remove('on'); $('#btnRec').textContent = 'Gravar'; $('#btnRec').disabled = false;
+  $('#btnPc').classList.remove('on'); $('#btnPc').disabled = false;
+  $('#btnPc').innerHTML = '🎧 Gravar reunião do computador<small>Teams, Meet, Zoom: grava o som da reunião e o seu microfone, mesmo de fone</small>';
+  $('#btnPausa').disabled = true; $('#nivel').style.width = 0;
+  window.onbeforeunload = null;
+}
+async function salvarGravacao(){
+  const blob = new Blob(chunks, {type: rec.mimeType || 'audio/webm'});
+  await novaReuniao(blob, Date.now() - acumulado * 1000, acumulado);
+  $('#tempo').textContent = '00:00';
+}
+$('#arquivo').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  if (/\.(vtt|txt|docx)$/i.test(f.name) || /^text\//.test(f.type)) return importarTexto(f);
+  const dur = await new Promise(ok => { const a = new Audio(); a.preload = 'metadata';
+    a.onloadedmetadata = () => ok(isFinite(a.duration) ? a.duration : 0); a.onerror = () => ok(0); a.src = URL.createObjectURL(f); });
+  if (!$('#titulo').value.trim()) $('#titulo').value = f.name.replace(/\.[^.]+$/, '');
+  await novaReuniao(f, f.lastModified || Date.now(), dur);
+};
+async function novaReuniao(blob, inicio, duracao){
+  const id = uid('r');
+  const r = {id, inicio, dia: ymd(new Date(inicio)), duracao, titulo: $('#titulo').value.trim(), status: 'nova', tipo: blob.type || 'audio/webm', audio: `audios/${id}.${extensao(blob.type)}`};
+  await put('audios', blob, id); await put('reunioes', r);
+  $('#titulo').value = ''; $('#recInfo').textContent = 'Reunião salva.';
+  reunioes.unshift(r); abrir(id);
+  if (ls.get('gemini_chave')) transcrever(id);
+}
+
+/* ---------- transcrição pronta (Teams .vtt / .docx / .txt) ---------- */
+const mmss = s => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ':' + pad(m) : pad(m)) + ':' + pad(s % 60); };
+function lerVtt(txt){
+  const falas = []; let ult = 0;
+  for (const bloco of txt.replace(/\r/g, '').split(/\n\s*\n/)){
+    const ls_ = bloco.split('\n'), k = ls_.findIndex(l => l.includes('-->')); if (k < 0) continue;
+    const t = ls_[k].split('-->')[0].trim().split(':').map(Number); const seg = t.length === 3 ? t[0] * 3600 + t[1] * 60 + t[2] : t[0] * 60 + t[1];
+    let corpo = ls_.slice(k + 1).join(' ').trim(), quem = '';
+    const v = corpo.match(/<v\s+([^>]+)>/); if (v) quem = v[1].trim();
+    corpo = corpo.replace(/<[^>]+>/g, '').trim();
+    if (!quem){ const m = corpo.match(/^([^:]{2,40}):\s+(.*)$/); if (m){ quem = m[1]; corpo = m[2]; } }
+    if (!corpo) continue; ult = seg || ult;
+    const a = falas.at(-1);
+    if (a && a.quem === quem) a.txt += ' ' + corpo; else falas.push({seg, quem, txt: corpo});
+  }
+  return {texto: falas.map(f => `[${mmss(f.seg)}] ${f.quem ? f.quem + ': ' : ''}${f.txt}`).join('\n\n'), duracao: ult};
+}
+async function lerDocx(f){
+  // .docx é um zip: acha word/document.xml e tira o texto dos parágrafos
+  const buf = new Uint8Array(await f.arrayBuffer()), dv = new DataView(buf.buffer);
+  let fim = buf.length - 22; while (fim >= 0 && dv.getUint32(fim, true) !== 0x06054b50) fim--;
+  if (fim < 0) throw new Error('Arquivo .docx inválido.');
+  let p = dv.getUint32(fim + 16, true); const n = dv.getUint16(fim + 10, true), dec = new TextDecoder();
+  for (let i = 0; i < n; i++){
+    const metodo = dv.getUint16(p + 10, true), tam = dv.getUint32(p + 20, true), ln = dv.getUint16(p + 28, true), lx = dv.getUint16(p + 30, true), lc = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    const nomeArq = dec.decode(buf.subarray(p + 46, p + 46 + ln)); p += 46 + ln + lx + lc;
+    if (nomeArq !== 'word/document.xml') continue;
+    const ini = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true), dados = buf.subarray(ini, ini + tam);
+    const xml = metodo === 0 ? dec.decode(dados) : await new Response(new Blob([dados]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    const ent = t => t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+    return xml.split(/<\/w:p>/).map(par => ent([...par.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<w:(tab|br)\/>/g)].map(m => m[1] ?? (m[2] === 'tab' ? '  ' : '\n')).join('')).trim()).filter(Boolean).join('\n');
+  }
+  throw new Error('Não achei o texto dentro do .docx.');
+}
+async function importarTexto(f){
+  $('#recInfo').textContent = 'Lendo a transcrição…';
+  let texto, duracao = 0;
+  try {
+    if (/\.docx$/i.test(f.name)) texto = await lerDocx(f);
+    else { texto = await f.text(); if (/-->/.test(texto)) ({texto, duracao} = lerVtt(texto)); }
+  } catch (e) { $('#recInfo').textContent = 'Não consegui ler esse arquivo. ' + (e.message || ''); return; }
+  texto = (texto || '').trim();
+  if (!texto){ $('#recInfo').textContent = 'O arquivo está vazio.'; return; }
+  if (!duracao){ const ts = [...texto.matchAll(/(?:^|\s)(\d{1,2}):(\d{2})(?::(\d{2}))?(?=\s|$)/gm)].at(-1); if (ts) duracao = ts[3] ? +ts[1] * 3600 + +ts[2] * 60 + +ts[3] : +ts[1] * 60 + +ts[2]; }
+  const id = uid('r'), inicio = f.lastModified || Date.now();
+  const r = {id, inicio, dia: ymd(new Date(inicio)), duracao, titulo: $('#titulo').value.trim() || (ls.get('gemini_chave') ? '' : f.name.replace(/\.[^.]+$/, '')), status: 'nova', origem: 'texto', transcricao: texto};
+  await put('reunioes', r);
+  $('#titulo').value = ''; $('#recInfo').textContent = 'Transcrição importada.';
+  reunioes.unshift(r); abaSel = 'transcricao'; abrir(id);
+  if (ls.get('gemini_chave')) transcrever(id);
+}
+
+/* ---------- Gemini ---------- */
+const API = 'https://generativelanguage.googleapis.com';
+const PROMPT = `Você recebe a gravação de uma reunião (em português, mas pode haver outros idiomas).
+1. Transcreva TUDO, fielmente, na língua falada. Separe por falante ("Pessoa 1:", "Pessoa 2:"... ou o nome, se alguém se apresentar ou for chamado pelo nome). Comece cada fala com o tempo [mm:ss]. Um parágrafo por fala. Não repita trechos.
+2. Faça um resumo curto (3 a 6 frases) em português.
+3. Liste as decisões tomadas e as tarefas/próximos passos (com responsável e prazo, se forem ditos).
+4. Sugira um título curto para a reunião.
+Se o áudio estiver vazio ou sem fala, diga isso no resumo e deixe a transcrição vazia.`;
+const PROMPT_TEXTO = `Abaixo está a transcrição de uma reunião (exportada do Teams ou similar).
+1. Faça um resumo curto (3 a 6 frases) em português.
+2. Liste as decisões tomadas e as tarefas/próximos passos (com responsável e prazo, se forem ditos).
+3. Liste os participantes e sugira um título curto para a reunião.
+Responda em português, mesmo que a reunião seja em outra língua. Deixe o campo transcricao vazio.
+
+TRANSCRIÇÃO:
+`;
+const SCHEMA = {type: 'OBJECT', properties: {
+  titulo: {type: 'STRING'}, resumo: {type: 'STRING'}, participantes: {type: 'ARRAY', items: {type: 'STRING'}},
+  decisoes: {type: 'ARRAY', items: {type: 'STRING'}}, tarefas: {type: 'ARRAY', items: {type: 'STRING'}},
+  transcricao: {type: 'STRING'}}, required: ['titulo', 'resumo', 'transcricao', 'decisoes', 'tarefas']};
+
+async function gfetch(url, opt){
+  let res;
+  try { res = await fetch(url, opt); }
+  catch (e) { throw new Error(e.name === 'TimeoutError' || e.name === 'AbortError' ? 'O Gemini demorou demais para responder (timeout).' : 'Não consegui falar com o Gemini. Veja se está com internet e confira a chave em Configurar.'); }
+  if (!res.ok){
+    let m = res.status + ''; try { m = (await res.json()).error?.message || m; } catch {}
+    const bruto = m;
+    if ((res.status === 400 || res.status === 403) && /API key|permission|unauthenticated/i.test(m)) m = 'A chave do Gemini não foi aceita. Confira em Configurar.';
+    if (res.status === 429) m = /limit: 0\b/.test(m) ? 'Este modelo não tem cota grátis nesta chave.' : 'Cota grátis atingida por agora.';
+    throw Object.assign(new Error(m), {status: res.status, bruto});
+  }
+  return res;
+}
+/* chama o Gemini; se o modelo estiver sobrecarregado ou aposentado, tenta outro */
+/* chama o Gemini; se um modelo estiver sem cota, sobrecarregado ou aposentado, tenta o próximo.
+   O Pro só entra se a pessoa escolher (no plano grátis ele tem cota zero). */
+const MODELOS_GRATIS = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-flash-lite-latest', 'gemini-3.5-flash-lite'];
+async function gemini(parts, generationConfig = {}, segundos = 90){
+  const chave = ls.get('gemini_chave');
+  const preferido = ls.get('gemini_modelo') || 'gemini-flash-latest';
+  const modelos = [preferido, ...MODELOS_GRATIS.filter(m => m !== preferido)];
+  const corpo = JSON.stringify({contents: [{role: 'user', parts}], generationConfig});
+  const erros = [];
+  for (const modelo of modelos){
+    try {
+      const res = await gfetch(`${API}/v1beta/models/${modelo}:generateContent`, {method: 'POST',
+        headers: {'x-goog-api-key': chave, 'Content-Type': 'application/json'}, body: corpo, signal: AbortSignal.timeout(segundos * 1000)});
+      return await res.json();
+    } catch (e) {
+      erros.push({modelo, status: e.status, msg: e.message, bruto: e.bruto});
+      if (/chave do Gemini não foi aceita|internet/.test(e.message)) break;  // trocar de modelo não resolve
+      if (e.status === 429) continue;
+      if (!/demand|overload|unavailable|no longer|not found|timeout|503|500/i.test(e.message + ' ' + (e.bruto || ''))) break;
+      await new Promise(ok => setTimeout(ok, 2000));
+    }
+  }
+  const soCota = erros.length && erros.every(e => e.status === 429);
+  const err = new Error(soCota
+    ? 'A cota grátis do Gemini desta chave acabou por agora. Ela volta sozinha: espere alguns minutos e toque em "Transcrever com Gemini" de novo. Se continuar, a cota do dia acabou e renova amanhã.'
+    : erros[0].msg);
+  err.detalhes = erros.map(e => `${e.modelo}: ${e.msg}${e.bruto && e.bruto !== e.msg ? ' (' + String(e.bruto).slice(0, 300) + ')' : ''}`).join('\n');
+  throw err;
+}
+async function enviarArquivo(blob, chave){
+  const tipo = (blob.type || 'audio/webm').split(';')[0];
+  const ini = await gfetch(`${API}/upload/v1beta/files`, {method: 'POST', headers: {
+    'x-goog-api-key': chave, 'X-Goog-Upload-Protocol': 'resumable', 'X-Goog-Upload-Command': 'start',
+    'X-Goog-Upload-Header-Content-Length': blob.size, 'X-Goog-Upload-Header-Content-Type': tipo, 'Content-Type': 'application/json'},
+    body: JSON.stringify({file: {display_name: 'reuniao'}})});
+  const url = ini.headers.get('x-goog-upload-url');
+  const up = await gfetch(url, {method: 'POST', headers: {'X-Goog-Upload-Offset': '0', 'X-Goog-Upload-Command': 'upload, finalize'}, body: blob});
+  let f = (await up.json()).file;
+  for (let i = 0; f.state === 'PROCESSING' && i < 120; i++){
+    await new Promise(r => setTimeout(r, 3000));
+    f = await (await gfetch(`${API}/v1beta/${f.name}`, {headers: {'x-goog-api-key': chave}})).json();
+  }
+  if (f.state === 'FAILED') throw new Error('O Google não conseguiu processar o áudio.');
+  return {file_data: {mime_type: tipo, file_uri: f.uri}};
+}
+const b64 = blob => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.readAsDataURL(blob); });
+
+async function transcrever(id){
+  const chave = ls.get('gemini_chave');
+  if (!chave){ $('#dlgConfig').showModal(); return; }
+  const r = reunioes.find(x => x.id === id); if (!r) return;
+  const texto = r.origem === 'texto';
+  const blob = texto ? null : await obterAudio(r); if (!texto && !blob){ r.erro = 'O áudio desta reunião não está neste aparelho nem na nuvem.'; render(); return; }
+  r.status = 'transcrevendo'; r.erro = ''; r.erroDetalhe = ''; await put('reunioes', r); render();
+  try {
+    const partes = texto ? [{text: PROMPT_TEXTO + r.transcricao}] : [blob.size < 14e6
+      ? {inline_data: {mime_type: (blob.type || 'audio/webm').split(';')[0], data: await b64(blob)}}
+      : await enviarArquivo(blob, chave), {text: PROMPT}];
+    const j = await gemini(partes, {responseMimeType: 'application/json', responseSchema: SCHEMA, maxOutputTokens: texto ? 8192 : 65536},
+      texto ? 120 : Math.max(120, (r.duracao || 0) * 0.6));
+    const txt = j.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+    let o; try { o = JSON.parse(txt); } catch { throw new Error('Resposta incompleta do Gemini' + (j.candidates?.[0]?.finishReason ? ' (' + j.candidates[0].finishReason + ')' : '') + '. Tente de novo.'); }
+    Object.assign(r, {status: 'pronta', resumo: o.resumo || '', transcricao: texto ? r.transcricao : o.transcricao || '', decisoes: o.decisoes || [],
+      tarefas: o.tarefas || [], participantes: o.participantes || [], titulo: r.titulo || o.titulo || 'Reunião'});
+  } catch (e) {
+    r.status = 'nova'; r.erro = 'Não deu para transcrever. ' + (e.message || e); r.erroDetalhe = e.detalhes || '';
+  }
+  await put('reunioes', r);
+  if (abertaId === id) abaSel = 'resumo';
+  render();
+}
+
+/* ---------- configurar / backup ---------- */
+$('#btnConfig').onclick = () => { $('#cfgToken').value = ls.get('gh_token') || ''; $('#cfgRepo').value = repoPadrao(); $('#boxQr').hidden = true; $('#cfgMsg').hidden = true; $('#cfgZap').value = ls.get('zap_numero') || ''; $('#cfgNome').value = ls.get('nome') || ''; $('#cfgTema').value = document.documentElement.dataset.tema; $('#cfgChave').value = ls.get('gemini_chave') || ''; $('#cfgModelo').value = ls.get('gemini_modelo') || 'gemini-flash-latest'; $('#dlgConfig').showModal(); };
+$('#formConfig').onsubmit = e => {
+  const g = $('#cfgChave').value.trim(), t = $('#cfgToken').value.trim();
+  if (g && !pescaGemini(g)){ e.preventDefault(); cfgMsg('Não achei uma chave no que foi colado. A chave é um código comprido, com 30 ou mais letras e números, sem espaços. Cole de novo.', true); $('#cfgChave').focus(); return; }
+  if (t && !pescaGithub(t)){ e.preventDefault(); cfgMsg('A chave do GitHub não parece certa: ela começa com github_pat_. Se ainda não criou, deixe esse campo vazio.', true); $('#cfgToken').focus(); return; }
+  $('#cfgChave').value = pescaGemini(g); $('#cfgToken').value = pescaGithub(t);
+  ls.set('nome', $('#cfgNome').value.trim()); ls.set('tema', $('#cfgTema').value); document.documentElement.dataset.tema = $('#cfgTema').value; ls.set('zap_numero', $('#cfgZap').value.trim()); ls.set('gemini_chave', pescaGemini(g)); ls.set('gemini_modelo', $('#cfgModelo').value);
+  ls.set('gh_token', $('#cfgToken').value.trim()); ls.set('gh_repo', $('#cfgRepo').value.trim()); render(); sincronizar(); };
+$('#btnBackup').onclick = async () => {
+  const rs = await Promise.all((await all('reunioes')).map(async r => { const a = await get('audios', r.id); return {...r, audioDados: a ? {tipo: a.type, dados: await b64(a)} : null}; }));
+  baixar(new Blob([JSON.stringify({versao: 2, reunioes: rs, anotacoes: await all('anotacoes'), contas: await all('contas'), cofrinho: await all('cofrinho')})], {type: 'application/json'}), `backup-agenda-teste-${hoje()}.json`);
+};
+$('#restaurar').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    for (const [k, v] of Object.entries(d.notas || {})) await put('notas', v, k);
+    for (const n of d.anotacoes || []) await put('anotacoes', n);
+    for (const c of d.contas || []) await put('contas', c);
+    for (const x of d.cofrinho || []) await put('cofrinho', x);
+    for (const r of d.reunioes || []){
+      const {audioDados: audio, ...meta} = r; await put('reunioes', meta);
+      if (audio) await putRaw('audios', await (await fetch(`data:${audio.tipo};base64,${audio.dados}`)).blob(), r.id);
+    }
+    $('#dlgConfig').close(); await carregar();
+  } catch { $('#restaurar').closest('label').firstChild.nextSibling.textContent = 'arquivo inválido'; }
+};
+
+/* ---------- sincronização pelo GitHub (repositório privado) ---------- */
+const GH = 'https://api.github.com';
+function repoPadrao(){
+  const salvo = ls.get('gh_repo'); if (salvo) return salvo;
+  const m = location.hostname.match(/^([^.]+)\.github\.io$/i);
+  return m ? m[1] + '/agenda-teste-dados' : '';
+}
+const ghPronto = () => !!(ls.get('gh_token') && repoPadrao());
+function extensao(tipo = ''){
+  return /mp4|m4a|aac/.test(tipo) ? 'm4a' : /ogg/.test(tipo) ? 'ogg' : /mpeg|mp3/.test(tipo) ? 'mp3' : /wav/.test(tipo) ? 'wav' : 'webm';
+}
+function bytesB64(u8){ let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+const txtB64 = t => bytesB64(new TextEncoder().encode(t));
+const b64Txt = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g, '')), c => c.charCodeAt(0)));
+
+async function gh(caminho, opt = {}, cru = false){
+  let res;
+  try {
+    res = await fetch(`${GH}/repos/${repoPadrao()}/contents/${caminho}`, {...opt, cache: 'no-store', headers: {
+      Authorization: 'Bearer ' + ls.get('gh_token'), 'X-GitHub-Api-Version': '2022-11-28',
+      Accept: cru ? 'application/vnd.github.raw' : 'application/vnd.github+json', ...(opt.headers || {})}});
+  } catch { throw Object.assign(new Error('Sem internet'), {offline: true}); }
+  if (res.status === 404 && !opt.method) return null;
+  if (!res.ok){
+    let m = ''; try { m = (await res.json()).message || ''; } catch {}
+    const e = new Error(res.status === 401 ? 'Chave do GitHub inválida ou vencida' : res.status === 403 || res.status === 404 ? 'A chave do GitHub não tem acesso ao repositório ' + repoPadrao() : 'GitHub: ' + (m || res.status));
+    e.status = res.status; throw e;
+  }
+  return res;
+}
+
+let syncRodando = false, syncDeNovo = false, syncT;
+function agendarSync(){ if (!ghPronto()) return; clearTimeout(syncT); syncT = setTimeout(sincronizar, 1500); }
+function mostrarSync(txt, erro){ const el = $('#sync'); el.textContent = txt; el.classList.toggle('err', !!erro); }
+
+function mesclar(a, b){
+  const apagados = {...a.apagados};
+  for (const [k, v] of Object.entries(b.apagados || {})) apagados[k] = Math.max(apagados[k] || 0, v);
+  const out = {apagados};
+  for (const st of SYNC){
+    const m = new Map();
+    for (const x of [...(a[st] || []), ...(b[st] || [])]){ const y = m.get(x.id); if (!y || (x.atualizado || 0) > (y.atualizado || 0)) m.set(x.id, x); }
+    out[st] = [...m.values()].filter(x => !(apagados[x.id] >= (x.atualizado || 0))).sort((x, y) => x.id.localeCompare(y.id));
+  }
+  return out;
+}
+
+async function sincronizar(){
+  if (!ghPronto()){ mostrarSync(''); return; }
+  if (syncRodando){ syncDeNovo = true; return; }
+  syncRodando = true; mostrarSync('☁ sincronizando…');
+  try {
+    // 1. sobe os áudios que ainda não estão na nuvem
+    for (const r of await all('reunioes')){
+      if (r.audioNaNuvem) continue;
+      const blob = await get('audios', r.id); if (!blob) continue;
+      if (!r.audio) r.audio = `audios/${r.id}.${extensao(blob.type)}`;
+      mostrarSync('☁ enviando áudio…');
+      try {
+        await gh(r.audio, {method: 'PUT', body: JSON.stringify({message: 'áudio ' + r.dia, content: bytesB64(new Uint8Array(await blob.arrayBuffer()))})});
+      } catch (e) { if (e.status !== 422) throw e; } // 422 = já existe
+      r.audioNaNuvem = true; await put('reunioes', r); clearTimeout(syncT);
+    }
+    // 1b. sobe os arquivos dos comprovantes
+    for (const c of await all('comprovantes')){
+      if (c.naNuvem) continue;
+      const blob = await get('arquivos', c.id); if (!blob) continue;
+      mostrarSync('☁ enviando comprovante…');
+      try {
+        await gh(c.arquivo, {method: 'PUT', body: JSON.stringify({message: 'comprovante ' + c.dia, content: bytesB64(new Uint8Array(await blob.arrayBuffer()))})});
+      } catch (e) { if (e.status !== 422) throw e; }
+      c.naNuvem = true; await put('comprovantes', c); clearTimeout(syncT);
+    }
+    // 2. junta o que está aqui com o que está na nuvem e grava nos dois lados
+    for (let tentativa = 0; tentativa < 3; tentativa++){
+      const res = await gh('dados.json');
+      let remoto = {apagados: {}}, sha;
+      if (res){
+        const j = await res.json(); sha = j.sha;
+        const texto = j.content ? b64Txt(j.content) : await (await gh('dados.json', {}, true)).text();
+        remoto = JSON.parse(texto || '{}');
+      }
+      const local = {apagados: (await get('meta', 'apagados')) || {}};
+      for (const st of SYNC) local[st] = await all(st);
+      const junto = mesclar(local, remoto);
+      // grava aqui
+      await putRaw('meta', junto.apagados, 'apagados');
+      for (const st of SYNC){
+        const ids = new Set(junto[st].map(x => x.id));
+        for (const x of local[st]) if (!ids.has(x.id)){ await delRaw(st, x.id); if (st === 'reunioes') await delRaw('audios', x.id); if (st === 'comprovantes') await delRaw('arquivos', x.id); }
+        const porId = new Map(local[st].map(x => [x.id, x]));
+        for (const x of junto[st]){ const y = porId.get(x.id); if (!y || y.atualizado !== x.atualizado) await putRaw(st, x); }
+      }
+      // reuniões apagadas em outro aparelho: tira o áudio da nuvem também
+      for (const id of Object.keys(junto.apagados)) if (id[0] === 'r' && !remoto.apagados?.[id]){
+        const r = (remoto.reunioes || []).find(r => r.id === id);
+        if (r?.audioNaNuvem && r.audio){ try { const f = await (await gh(r.audio))?.json(); if (f) await gh(r.audio, {method: 'DELETE', body: JSON.stringify({message: 'apaga áudio', sha: f.sha})}); } catch {} }
+      }
+      for (const id of Object.keys(junto.apagados)) if (id.startsWith('cp') && !remoto.apagados?.[id]){
+        const c = (remoto.comprovantes || []).find(c => c.id === id);
+        if (c?.naNuvem && c.arquivo){ try { const f = await (await gh(c.arquivo))?.json(); if (f) await gh(c.arquivo, {method: 'DELETE', body: JSON.stringify({message: 'apaga comprovante', sha: f.sha})}); } catch {} }
+      }
+      // grava na nuvem, se mudou
+      const novo = JSON.stringify({versao: 1, ...junto});
+      const antigo = JSON.stringify({versao: 1, ...mesclar({apagados: {}}, remoto)});
+      if (novo !== antigo){
+        try {
+          await gh('dados.json', {method: 'PUT', body: JSON.stringify({message: 'agenda ' + new Date().toLocaleString('pt-BR'), content: txtB64(novo), ...(sha ? {sha} : {})})});
+        } catch (e) { if (e.status === 409 || e.status === 422) continue; throw e; } // outro aparelho gravou antes: tenta de novo
+      }
+      break;
+    }
+    reunioes = (await all('reunioes')).sort((a,b) => b.inicio - a.inicio);
+    notas = (await all('anotacoes')).sort((a,b) => b.dia.localeCompare(a.dia) || b.criada - a.criada);
+    contas = await all('contas');
+    cofrinho = await all('cofrinho');
+    await carregarComps();
+    // não redesenha enquanto a pessoa digita, ouve um áudio ou está nas configurações
+    const ocupado = document.activeElement?.matches?.('textarea,input:not([type=checkbox])') ||
+      [...document.querySelectorAll('audio')].some(a => !a.paused) || $('#dlgConfig').open;
+    if (!ocupado) render();
+    mostrarSync('☁ sincronizado ' + new Date().toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'}));
+  } catch (e) {
+    mostrarSync(e.offline ? '☁ sem internet' : '☁ ' + e.message, true);
+  }
+  syncRodando = false;
+  if (syncDeNovo){ syncDeNovo = false; agendarSync(); }
+}
+
+/* áudio: daqui, ou baixa da nuvem */
+async function obterAudio(r){
+  let blob = await get('audios', r.id);
+  if (blob || !r.audioNaNuvem || !ghPronto()) return blob;
+  try {
+    const res = await gh(r.audio, {}, true); if (!res) return null;
+    blob = new Blob([await res.arrayBuffer()], {type: r.tipo || 'audio/webm'});
+    await putRaw('audios', blob, r.id);
+  } catch { return null; }
+  return blob;
+}
+
+async function obterArquivo(c){
+  let blob = await get('arquivos', c.id);
+  if (blob || !c.naNuvem || !ghPronto()) return blob;
+  try {
+    const res = await gh(c.arquivo, {}, true); if (!res) return null;
+    blob = new Blob([await res.arrayBuffer()], {type: c.tipo || 'application/octet-stream'});
+    await putRaw('arquivos', blob, c.id);
+  } catch { return null; }
+  return blob;
+}
+
+/* conectar outro aparelho: link com as chaves dentro, mostrado como QR code */
+function linkConfig(){
+  const d = {g: $('#cfgChave').value.trim(), m: $('#cfgModelo').value, t: $('#cfgToken').value.trim(), r: $('#cfgRepo').value.trim(), w: $('#cfgZap').value.trim(), n: $('#cfgNome').value.trim()};
+  return location.origin + location.pathname + '#cfg=' + encodeURIComponent(txtB64(JSON.stringify(d)));
+}
+$('#btnConectar').onclick = () => {
+  const box = $('#boxQr'), q = $('#qr'); q.innerHTML = '';
+  if (location.protocol === 'file:'){ cfgMsg('Abra o app pelo link do GitHub (não pelo arquivo) para conectar o celular.', true); return; }
+  try { new QRCode(q, {text: linkConfig(), width: 260, height: 260, correctLevel: QRCode.CorrectLevel.L}); box.hidden = false; }
+  catch { cfgMsg('Não consegui gerar o QR code.', true); }
+};
+$('#btnCopiarLink').onclick = async () => {
+  const t = linkConfig();
+  try { await navigator.clipboard.writeText(t); cfgMsg('Link copiado! Agora abra o app pelo ícone, vá em Configurar e cole no campo lá de baixo.'); }
+  catch { prompt('Copie este link:', t); }
+};
+function cfgMsg(t, erro){ const m = $('#cfgMsg'); m.hidden = false; m.textContent = t; m.style.color = erro ? 'var(--acc)' : 'var(--ok)'; }
+$('#btnTestar').onclick = async () => {
+  const velho = [ls.get('gh_token'), ls.get('gh_repo')];
+  ls.set('gh_token', $('#cfgToken').value.trim()); ls.set('gh_repo', $('#cfgRepo').value.trim());
+  cfgMsg('Testando…');
+  try { await gh(''); cfgMsg('Conectado ao repositório ' + repoPadrao() + '.'); }
+  catch (e) { cfgMsg(e.message, true); ls.set('gh_token', velho[0] || ''); ls.set('gh_repo', velho[1] || ''); }
+};
+(() => {
+  const dono = (location.hostname.match(/^([^.]+)\.github\.io$/i) || [])[1];
+  $('#linkToken').href = 'https://github.com/settings/personal-access-tokens/new?name=Minha%20Agenda&description=Sincroniza%20o%20app%20Minha%20Agenda&expires_in=none&contents=write' + (dono ? '&target_name=' + dono : '');
+})();
+function importarCfg(cod){
+  try {
+    const d = JSON.parse(b64Txt(decodeURIComponent(cod)));
+    if (d.g) ls.set('gemini_chave', d.g); if (d.m) ls.set('gemini_modelo', d.m);
+    if (d.t) ls.set('gh_token', d.t); if (d.r) ls.set('gh_repo', d.r); if (d.w) ls.set('zap_numero', d.w); if (d.n) ls.set('nome', d.n);
+    return !!(d.t || d.g);
+  } catch { return false; }
+}
+$('#cfgColar').oninput = e => {
+  const aviso = (t, ok) => { const m = $('#colarMsg'); m.hidden = false; m.textContent = t; m.style.background = ok ? 'var(--soft3)' : 'var(--softErro)'; m.style.color = ok ? 'var(--ok)' : 'var(--erro)'; };
+  const v = e.target.value.trim(); if (!v) return;
+  const m = v.match(/#cfg=([^\s]+)/);
+  if (!m || !importarCfg(m[1])){ aviso('Isso não parece o link de conexão. Copie de novo pelo botão "Copiar link de conexão".', false); return; }
+  aviso('✅ Pronto! Este aparelho está conectado. Agora toque em Salvar.', true);
+  $('#cfgToken').value = ls.get('gh_token') || ''; $('#cfgRepo').value = repoPadrao(); $('#cfgChave').value = ls.get('gemini_chave') || '';
+  $('#cfgZap').value = ls.get('zap_numero') || ''; $('#cfgNome').value = ls.get('nome') || '';
+  cfgMsg('Pronto! Este aparelho está conectado. Toque em Salvar.'); render(); sincronizar();
+};
+/* chegou pelo QR code: guarda as chaves e limpa o endereço */
+(() => {
+  const m = location.hash.match(/^#cfg=(.+)$/); if (!m) return;
+  importarCfg(m[1]);
+  history.replaceState(null, '', location.pathname);
+})();
+/* busca a versão nova do app quando ela sai (o celular às vezes guarda a antiga) */
+async function verAtualizacao(){
+  if (rec?.state === 'recording' || rec?.state === 'paused') return;
+  try {
+    const t = await (await fetch(location.pathname, {cache: 'reload'})).text();
+    const nova = (t.match(/name="versao" content="([^"]+)"/) || [])[1], minha = document.querySelector('meta[name=versao]').content;
+    if (nova && nova !== minha && !sessionStorage.getItem('atualizou-' + nova)){ sessionStorage.setItem('atualizou-' + nova, '1'); location.reload(); }
+  } catch {}
+}
+verAtualizacao();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible'){ agendarSync(); verAtualizacao(); } });
+setInterval(() => { if (document.visibilityState === 'visible' && !rec?.state?.match?.(/recording/)) sincronizar(); }, 60000);
+
+/* reuniões que ficaram "transcrevendo" quando a página fechou */
+
+/* demonstração: exemplos fictícios na primeira abertura */
+async function semearDemo(){
+  if (ls.get('teste_semeado')) return;
+  ls.set('teste_semeado', '1');
+  const agora = Date.now(), d = hoje(), mes = d.slice(0, 7);
+  const contasDemo = [
+    {nome: 'Aluguel (exemplo)', valor: 90000, venc: mes + '-10', mensal: true},
+    {nome: 'Internet (exemplo)', valor: 9990, venc: mes + '-15', mensal: true},
+    {nome: 'Cartão de crédito (exemplo)', valor: 43210, venc: mes + '-20', mensal: false},
+  ];
+  for (const c of contasDemo)
+    await put('contas', {id: uid('c'), ...c, importante: false, pagas: {}, criada: agora, atualizado: agora});
+  await put('anotacoes', {id: uid('n'), dia: d, criada: agora,
+    texto: 'Exemplo: aqui você anota ideias, lembretes e compromissos do dia. ✍️'});
+  await put('reunioes', {id: uid('r'), inicio: agora - 3600000, dia: d, duracao: 754,
+    titulo: 'Reunião de exemplo', status: 'pronta',
+    transcricao: 'Exemplo de transcrição: na sua agenda, você grava a reunião e o texto aparece aqui, prontinho para ler e buscar depois.',
+    resumo: 'Exemplo de resumo automático da reunião.'});
+  for (const n of [10, 25, 50, 100])
+    await put('cofrinho', {id: 'cf-2027-' + n, valor: n, dia: d, criada: agora, atualizado: agora});
+  await put('cofrinho', {id: 'caixa-config', tipo: 'caixa-config', saldoBase: 150000, partePai: 0, criada: agora});
+}
+semearDemo().then(() => carregar()).then(async () => {
+  for (const r of reunioes.filter(r => r.status === 'transcrevendo')){ r.status = 'nova'; await putRaw('reunioes', r); }
+  render(); sincronizar();
+});
+}
+</script>
+<script>
+(function(){try{
+  var k='teste_inicio', agora=Date.now(), ini=+localStorage.getItem(k)||0;
+  if(!ini){localStorage.setItem(k,String(agora));ini=agora;}
+  var dias=3, fim=ini+dias*24*60*60*1000;
+  if(agora>fim){
+    document.addEventListener('DOMContentLoaded',function(){
+      var d=document.createElement('div');
+      d.style.cssText='position:fixed;inset:0;z-index:9999;background:linear-gradient(160deg,#ffe3ef,#f1e6ff);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px;font-family:inherit;color:#4a2a43';
+      d.innerHTML='<div style="font-size:54px">⏰</div><h1 style="margin:12px 0 8px;font-size:30px">Seu teste de 3 dias terminou</h1><p style="font-size:18px;max-width:420px;line-height:1.5">Gostou da agenda? Chama no WhatsApp e garanta a sua personalizada: <b>completa com transcrição R$ 30</b> ou <b>sem transcrição R$ 20</b>, acesso único.</p>';
+      document.body.appendChild(d);
+    });
+  }
+}catch(e){}})();
+</script>
+</body>
+</html>
