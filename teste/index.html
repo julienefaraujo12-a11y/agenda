@@ -274,7 +274,7 @@ dialog::backdrop{background:#0008}
     </div>
   </header>
 
-  <div class="msg" style="margin-bottom:14px;text-align:center;font-weight:600">✨ <b>Teste grátis por 3 dias</b>: a sua agenda fica com <b>seu nome, sua foto e suas cores</b>.<br>Completa com transcrição <b>R$ 30</b> · sem transcrição <b>R$ 20</b> · toque nas abas e teste à vontade!</div>
+  <div class="msg" style="margin-bottom:14px;text-align:center;font-weight:600">✨ <b>Teste grátis por 1 dia</b>: a sua agenda fica com <b>seu nome, sua foto e suas cores</b>.<br>Completa com transcrição <b>R$ 30</b> · sem transcrição <b>R$ 20</b> · toque nas abas e teste à vontade!</div>
   <nav class="main" id="nav">
     <button data-aba="reunioes">Reuniões</button>
     <button data-aba="contas">Contas</button>
@@ -2214,12 +2214,12 @@ semearDemo().then(() => carregar()).then(async () => {
 (function(){try{
   var k='teste_inicio', agora=Date.now(), ini=+localStorage.getItem(k)||0;
   if(!ini){localStorage.setItem(k,String(agora));ini=agora;}
-  var dias=3, fim=ini+dias*24*60*60*1000;
+  var dias=1, fim=ini+dias*24*60*60*1000;
   if(agora>fim){
     document.addEventListener('DOMContentLoaded',function(){
       var d=document.createElement('div');
       d.style.cssText='position:fixed;inset:0;z-index:9999;background:linear-gradient(160deg,#ffe3ef,#f1e6ff);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px;font-family:inherit;color:#4a2a43';
-      d.innerHTML='<div style="font-size:54px">⏰</div><h1 style="margin:12px 0 8px;font-size:30px">Seu teste de 3 dias terminou</h1><p style="font-size:18px;max-width:420px;line-height:1.5">Gostou da agenda? Chama no WhatsApp e garanta a sua personalizada: <b>completa com transcrição R$ 30</b> ou <b>sem transcrição R$ 20</b>, acesso único.</p>';
+      d.innerHTML='<div style="font-size:54px">⏰</div><h1 style="margin:12px 0 8px;font-size:30px">Seu teste de 1 dia terminou</h1><p style="font-size:18px;max-width:420px;line-height:1.5">Gostou da agenda? Chama no WhatsApp e garanta a sua personalizada: <b>completa com transcrição R$ 30</b> ou <b>sem transcrição R$ 20</b>, acesso único.</p>';
       document.body.appendChild(d);
     });
   }
