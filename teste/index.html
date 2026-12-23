@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="../brenda/icone.svg">
 <link rel="icon" href="../brenda/icone.svg">
-<meta name="versao" content="2026-12-15-demo1">
+<meta name="versao" content="2026-12-23-ata-teste">
 <meta name="theme-color" content="#0f0e10">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -153,6 +153,9 @@ nav.main button.on{background:var(--grad);color:var(--grad-ink);border-color:tra
 .tabs button{border-radius:99px;min-height:38px;padding:6px 14px}
 .tabs button.on{background:var(--soft2);color:var(--acc2);border-color:var(--acc2)}
 .tx{white-space:pre-wrap;overflow-wrap:anywhere;max-height:60vh;overflow:auto;padding:12px;background:var(--bg);border-radius:10px}
+.ata h3{margin:16px 0 6px}.ata ol{margin:0;padding-left:22px}.ata li{margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ata table{width:100%;border-collapse:collapse;font-size:14px}.ata th,.ata td{border:1px solid var(--line,#ddd);padding:6px 8px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.ata .assin{display:grid;grid-template-columns:1fr 1fr;gap:22px 18px;margin-top:10px}.ata .assin div{border-top:1px solid currentColor;padding-top:4px;font-size:14px}
 mark{background:#ffe15a;color:#000}
 ul.l{margin:6px 0 0;padding-left:20px}
 audio{width:100%}
@@ -835,11 +838,12 @@ async function renderReuniao(){
   audioUrl = blob ? URL.createObjectURL(blob) : null;
   const data = new Date(r.inicio).toLocaleString('pt-BR', {dateStyle:'long', timeStyle:'short'});
   const lista = (t, a) => a?.length ? `<h3 style="margin-top:14px">${t}</h3><ul class="l">${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
-  const tabs = [['resumo','Resumo'],['transcricao','Transcrição'],['notas','Minhas anotações']];
+  const tabs = [['resumo','Ata'],['transcricao','Transcrição'],['notas','Minhas anotações']];
   let corpo = '';
   if (abaSel === 'resumo'){
     corpo = r.status === 'pronta'
-      ? `<p style="margin:0">${esc(r.resumo)}</p>${lista('Decisões', r.decisoes)}${lista('Tarefas e próximos passos', r.tarefas)}`
+      ? (r.assuntos?.length || r.acoes?.length ? ataHtml(r)
+        : `<p style="margin:0">${esc(r.resumo)}</p>${lista('Decisões', r.decisoes)}${lista('Tarefas e próximos passos', r.tarefas)}<p class="muted">Reunião antiga, sem ata. Toque em “Transcrever de novo” para gerar no formato de ata.</p>`)
       : `<div class="empty">${r.status === 'transcrevendo' ? `<span class="spin"></span>O Gemini está ${r.origem === 'texto' ? 'lendo' : 'ouvindo'} a reunião…` : 'Ainda não transcrita.'}</div>`;
   } else if (abaSel === 'transcricao'){
     corpo = r.transcricao ? `<div class="tx">${marcar(esc(r.transcricao))}</div>` : '<div class="empty">Sem transcrição ainda.</div>';
@@ -908,6 +912,22 @@ async function apagarReuniao(id){
   await del('reunioes', id); await del('audios', id);
   reunioes = reunioes.filter(r => r.id !== id); abertaId = null; render();
 }
+/* ---------- ata da reunião ---------- */
+const acoesDe = r => (r.acoes || []).map(a => typeof a === 'string' ? {acao: a, responsavel: 'A definir', prazo: 'A definir'} : a);
+function ataHtml(r){
+  const item = x => { const m = String(x).match(/^([^:\n]{2,60}):\s*([\s\S]*)$/);
+    return m ? `<b>${esc(m[1])}:</b> ${esc(m[2])}` : esc(x); };
+  const ac = acoesDe(r);
+  return `<div class="ata">
+    <h3>Assuntos tratados</h3>
+    ${r.assuntos?.length ? `<ol>${r.assuntos.map(x => `<li>${item(x)}</li>`).join('')}</ol>` : '<p class="muted">Nenhum assunto registrado.</p>'}
+    <h3>Plano de ação</h3>
+    ${ac.length ? `<table><thead><tr><th>Nº</th><th>Ação</th><th>Responsável</th><th>Prazo</th></tr></thead><tbody>${
+      ac.map((a, i) => `<tr><td>${i + 1}</td><td>${esc(a.acao || '')}</td><td>${esc(a.responsavel || 'A definir')}</td><td>${esc(a.prazo || 'A definir')}</td></tr>`).join('')
+    }</tbody></table>` : '<p class="muted">Nenhuma ação registrada.</p>'}
+    ${r.participantes?.length ? `<h3>Assinaturas</h3><div class="assin">${r.participantes.map(n => `<div>${esc(n)}</div>`).join('')}</div>` : ''}
+  </div>`;
+}
 /* relatório pra WhatsApp: negrito com *asteriscos* */
 /* ---------- pergunta os participantes antes de enviar ---------- */
 let partR, partFn, partSel = [];
@@ -938,6 +958,14 @@ $('#formPart').onsubmit = e => {
 };
 function relatorioZap(r){
   const quando = new Date(r.inicio).toLocaleString('pt-BR', {dateStyle: 'short', timeStyle: 'short'});
+  if (r.assuntos?.length || r.acoes?.length){
+    const ac = acoesDe(r);
+    return [`📋 *Ata de Reunião: ${r.titulo || 'Reunião'}*`, `📅 ${quando}`,
+      ...(r.participantes?.length ? [`👥 Participantes: ${r.participantes.join(', ')}`] : []), '',
+      '*Assuntos tratados*', ...(r.assuntos || []).map((x, i) => `${i + 1}. ${x}`), '',
+      '*Plano de ação*', ...(ac.length ? ac.map((a, i) => `${i + 1}. ${a.acao} — Responsável: ${a.responsavel || 'A definir'} · Prazo: ${a.prazo || 'A definir'}`) : ['Nenhuma ação registrada.']),
+      ...(r.notas?.trim() ? ['', '*📝 Minhas anotações*', r.notas.trim()] : [])].join('\n');
+  }
   const lista = a => (a || []).map(x => '• ' + x).join('\n');
   return [`📋 *${r.titulo || 'Reunião'}*`, `📅 ${quando} · ${fmtDur(r.duracao || 0)}`, ...(r.participantes?.length ? [`👥 ${r.participantes.join(', ')}`] : []), '',
     '*Resumo*', r.resumo || '-',
@@ -952,10 +980,13 @@ function linkZap(r, numero){
 }
 const nomeArquivo = r => `${r.dia} ${(r.titulo || 'reuniao').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\u2013\u2014]/g, '-').replace(/[^\w .,()-]/g, '').trim()}.pdf`;
 function textoCompleto(r){
-  return [r.titulo || 'Reunião', new Date(r.inicio).toLocaleString('pt-BR'), ...(r.participantes?.length ? ['Participantes: ' + r.participantes.join(', ')] : []), '',
-    'RESUMO', r.resumo || '-', '', 'DECISÕES', ...(r.decisoes || []).map(x => '- ' + x), '',
-    'TAREFAS', ...(r.tarefas || []).map(x => '- ' + x), '', 'MINHAS ANOTAÇÕES', r.notas || '-', '',
-    'TRANSCRIÇÃO', r.transcricao || '-'].join('\n');
+  const ac = acoesDe(r);
+  return [`Ata de Reunião: ${r.titulo || 'Reunião'}`, new Date(r.inicio).toLocaleString('pt-BR'),
+    ...(r.participantes?.length ? ['Participantes: ' + r.participantes.join(', ')] : []), '',
+    'Assuntos tratados', ...(r.assuntos?.length ? r.assuntos.map((x, i) => `${i + 1}. ${x}`) : [r.resumo || '-']), '',
+    'Plano de ação', ...(ac.length ? ac.map((a, i) => `${i + 1}. ${a.acao} | Responsável: ${a.responsavel || 'A definir'} | Prazo: ${a.prazo || 'A definir'}`) : ['Nenhuma ação registrada.']), '',
+    ...(r.participantes?.length ? ['Assinaturas', ...r.participantes, ''] : []),
+    'MINHAS ANOTAÇÕES', r.notas || '-', '', 'TRANSCRIÇÃO', r.transcricao || '-'].join('\n');
 }
 function exportar(r){
   baixar(new Blob([textoCompleto(r)], {type:'text/plain;charset=utf-8'}), nomeArquivo(r).replace(/pdf$/, 'txt'));
@@ -987,18 +1018,49 @@ function pdfReuniao(r){
   const secao = t => { y += 4; novaPag(16); txt(t, {tam: 14, fonte: 'times', estilo: 'bold', cor: ROSE, depois: 1.5}); };
   const lista = a => a.forEach(x => { novaPag(6); doc.setFillColor(...OURO); doc.circle(M + 1.3, y + 2.6, 0.8, 'F'); txt(x, {rec: 5, depois: 1.2}); });
   // cabeçalho
-  txt('AGENDA DA ' + nome().toUpperCase() + '  ·  RELATÓRIO DE REUNIÃO', {tam: 8, cor: ROSE, depois: 2});
+  txt('ATA DE REUNIÃO', {tam: 8, cor: ROSE, depois: 2});
   txt(r.titulo || 'Reunião', {tam: 24, fonte: 'times', estilo: 'bold', esp: 1.2, depois: 1.5});
-  const quando = new Date(r.inicio).toLocaleString('pt-BR', {dateStyle: 'long', timeStyle: 'short'});
-  txt(quando + (r.duracao ? '  ·  ' + fmtDur(r.duracao) : ''), {tam: 10, cor: CINZA});
+  const dIni = new Date(r.inicio);
+  txt('Data: ' + dIni.toLocaleDateString('pt-BR', {day: 'numeric', month: 'short', year: 'numeric'}) +
+      '  |  Horário: ' + dIni.toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'}), {tam: 10, cor: CINZA});
   if (r.participantes?.length) txt('Participantes: ' + r.participantes.join(', '), {tam: 10, cor: CINZA});
   y += 3; doc.setDrawColor(...OURO); doc.setLineWidth(0.5); doc.line(M, y, M + L, y); y += 4;
-  if (r.resumo){ secao('Resumo'); txt(r.resumo); }
-  if (r.decisoes?.length){ secao('Decisões'); lista(r.decisoes); }
-  if (r.tarefas?.length){ secao('Tarefas e próximos passos'); lista(r.tarefas); }
+  secao('Assuntos tratados');
+  if (r.assuntos?.length) r.assuntos.forEach((x, i) => txt(`${i + 1}. ${x}`, {rec: 6, depois: 1.6}));
+  else if (r.resumo) txt(r.resumo);
+  const ac = acoesDe(r);
+  secao('Plano de ação');
+  if (ac.length){
+    const cols = [10, 88, 36, 36], cab = ['Nº', 'Ação', 'Responsável', 'Prazo'];
+    const linhaTab = (cel, bold) => {
+      doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(9.5);
+      const partes = cel.map((c, i) => doc.splitTextToSize(limpa(c), cols[i] - 4));
+      const h = Math.max(...partes.map(p => p.length)) * 4.6 + 2.4;
+      novaPag(h);
+      let x = M;
+      partes.forEach((p, i) => { doc.setDrawColor(...CINZA); doc.setLineWidth(0.2); doc.rect(x, y, cols[i], h);
+        p.forEach((ln, j) => doc.text(ln, x + 2, y + 4.4 + j * 4.6)); x += cols[i]; });
+      y += h;
+    };
+    linhaTab(cab, true);
+    ac.forEach((a, i) => linhaTab([String(i + 1), a.acao || '', a.responsavel || 'A definir', a.prazo || 'A definir'], false));
+    y += 2;
+  } else txt('Nenhuma ação registrada.');
+  if (r.participantes?.length){
+    secao('Assinaturas');
+    r.participantes.forEach((n, i) => {
+      if (i % 2 === 0){ novaPag(16); y += 10; }
+      const x = M + (i % 2) * (L / 2 + 4);
+      doc.setDrawColor(...TINTA); doc.setLineWidth(0.3); doc.line(x, y, x + L / 2 - 8, y);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...TINTA);
+      doc.text(limpa(n), x, y + 4.6);
+      if (i % 2 === 1 || i === r.participantes.length - 1) y += 8;
+    });
+    y += 2;
+  }
   if (r.notas?.trim()){ secao('Minhas anotações'); txt(r.notas.trim()); }
   if (r.transcricao){
-    secao('Transcrição');
+    secao('Anexo: transcrição');
     for (const par of r.transcricao.split(/\n+/).map(x => x.trim()).filter(Boolean)){
       const m = par.match(/^(\[[\d:]+\])?\s*([^:\n]{1,40}):\s*([\s\S]*)$/);
       if (m){ novaPag(10); txt((m[1] ? m[1] + '  ' : '') + m[2], {tam: 9, estilo: 'bold', cor: m[1] ? ROSE : TINTA, depois: 0.3}); txt(m[3], {tam: 10, depois: 2.2}); }
@@ -1576,6 +1638,8 @@ function baseDeConhecimento(){
   const rs = reunioes.filter(r => r.resumo || r.transcricao || r.notas).sort((a, b) => b.inicio - a.inicio);
   const bloco = (r, comTx) => [`### REUNIÃO [[${r.id}]] · ${dataBr(r.inicio)} · ${r.titulo || 'Reunião'}`,
     r.participantes?.length ? 'Participantes: ' + r.participantes.join(', ') : '', r.resumo ? 'Resumo: ' + r.resumo : '',
+    r.assuntos?.length ? 'Assuntos tratados:\n' + r.assuntos.map((x, i) => (i + 1) + '. ' + x).join('\n') : '',
+    r.acoes?.length ? 'Plano de ação:\n' + acoesDe(r).map((a, i) => (i + 1) + '. ' + a.acao + ' | Responsável: ' + (a.responsavel || 'A definir') + ' | Prazo: ' + (a.prazo || 'A definir')).join('\n') : '',
     r.decisoes?.length ? 'Decisões:\n' + r.decisoes.map(x => '- ' + x).join('\n') : '',
     r.tarefas?.length ? 'Tarefas:\n' + r.tarefas.map(x => '- ' + x).join('\n') : '',
     r.notas?.trim() ? 'Minhas anotações: ' + r.notas.trim() : '', comTx && r.transcricao ? 'Transcrição:\n' + r.transcricao : ''].filter(Boolean).join('\n');
@@ -1832,13 +1896,15 @@ const API = 'https://generativelanguage.googleapis.com';
 const PROMPT = `Você recebe a gravação de uma reunião (em português, mas pode haver outros idiomas).
 1. Transcreva TUDO, fielmente, na língua falada. Separe por falante ("Pessoa 1:", "Pessoa 2:"... ou o nome, se alguém se apresentar ou for chamado pelo nome). Comece cada fala com o tempo [mm:ss]. Um parágrafo por fala. Não repita trechos.
 2. Faça um resumo curto (3 a 6 frases) em português.
-3. Liste as decisões tomadas e as tarefas/próximos passos (com responsável e prazo, se forem ditos).
-4. Sugira um título curto para a reunião.
+3. Monte a ATA da reunião: em "assuntos", liste os assuntos tratados, um item por assunto, no formato "Título curto: o que foi tratado, decisões e detalhes importantes" (pode usar quebras de linha com "- " para detalhes do mesmo assunto). Em "acoes", liste o plano de ação: cada ação com "acao", "responsavel" e "prazo". Só coloque responsável e prazo se forem ditos na reunião; se não forem ditos, escreva "A definir". Não invente nada que não foi dito.
+4. Liste também as decisões tomadas e as tarefas/próximos passos.
+5. Liste os participantes (nomes ditos na reunião) e sugira um título curto para a reunião.
 Se o áudio estiver vazio ou sem fala, diga isso no resumo e deixe a transcrição vazia.`;
 const PROMPT_TEXTO = `Abaixo está a transcrição de uma reunião (exportada do Teams ou similar).
 1. Faça um resumo curto (3 a 6 frases) em português.
-2. Liste as decisões tomadas e as tarefas/próximos passos (com responsável e prazo, se forem ditos).
-3. Liste os participantes e sugira um título curto para a reunião.
+2. Monte a ATA da reunião: em "assuntos", liste os assuntos tratados, um item por assunto, no formato "Título curto: o que foi tratado, decisões e detalhes importantes" (pode usar quebras de linha com "- " para detalhes do mesmo assunto). Em "acoes", liste o plano de ação: cada ação com "acao", "responsavel" e "prazo". Só coloque responsável e prazo se estiverem na transcrição; se não estiverem, escreva "A definir". Não invente nada.
+3. Liste também as decisões tomadas e as tarefas/próximos passos.
+4. Liste os participantes e sugira um título curto para a reunião.
 Responda em português, mesmo que a reunião seja em outra língua. Deixe o campo transcricao vazio.
 
 TRANSCRIÇÃO:
@@ -1846,7 +1912,11 @@ TRANSCRIÇÃO:
 const SCHEMA = {type: 'OBJECT', properties: {
   titulo: {type: 'STRING'}, resumo: {type: 'STRING'}, participantes: {type: 'ARRAY', items: {type: 'STRING'}},
   decisoes: {type: 'ARRAY', items: {type: 'STRING'}}, tarefas: {type: 'ARRAY', items: {type: 'STRING'}},
-  transcricao: {type: 'STRING'}}, required: ['titulo', 'resumo', 'transcricao', 'decisoes', 'tarefas']};
+  assuntos: {type: 'ARRAY', items: {type: 'STRING'}},
+  acoes: {type: 'ARRAY', items: {type: 'OBJECT', properties: {
+    acao: {type: 'STRING'}, responsavel: {type: 'STRING'}, prazo: {type: 'STRING'}},
+    required: ['acao', 'responsavel', 'prazo']}},
+  transcricao: {type: 'STRING'}}, required: ['titulo', 'resumo', 'transcricao', 'decisoes', 'tarefas', 'assuntos', 'acoes']};
 
 async function gfetch(url, opt){
   let res;
@@ -1925,7 +1995,9 @@ async function transcrever(id){
     const txt = j.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
     let o; try { o = JSON.parse(txt); } catch { throw new Error('Resposta incompleta do Gemini' + (j.candidates?.[0]?.finishReason ? ' (' + j.candidates[0].finishReason + ')' : '') + '. Tente de novo.'); }
     Object.assign(r, {status: 'pronta', resumo: o.resumo || '', transcricao: texto ? r.transcricao : o.transcricao || '', decisoes: o.decisoes || [],
-      tarefas: o.tarefas || [], participantes: o.participantes || [], titulo: r.titulo || o.titulo || 'Reunião'});
+      assuntos: o.assuntos || [], acoes: o.acoes || [],
+      tarefas: (o.acoes?.length ? o.acoes.map(a => a.acao + (a.responsavel && a.responsavel !== 'A definir' ? ' (' + a.responsavel + ')' : '')) : o.tarefas || []),
+      participantes: o.participantes?.length ? o.participantes : (r.participantes || []), titulo: r.titulo || o.titulo || 'Reunião'});
   } catch (e) {
     r.status = 'nova'; r.erro = 'Não deu para transcrever. ' + (e.message || e); r.erroDetalhe = e.detalhes || '';
   }
