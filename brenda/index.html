@@ -1137,12 +1137,18 @@ $('#btnAvisos').onclick = () => {
   const escIcs = t => String(t).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
   const carimbo = new Date().toISOString().replace(/[-:]/g,'').split('.')[0] + 'Z';
   const eventos = [];
+  const restantes = {};
   const agora = new Date(); const hojeStr = hoje();
   for (let i = 0; i < 24; i++){
     const d = new Date(agora.getFullYear(), agora.getMonth() + i, 1);
     const mes = ymd(d).slice(0,7);
     for (const o of ocorrencias(mes)){
       if (o.pago || o.dia < hojeStr) continue;
+      if (o.c.importante && o.c.parcelas){
+        if (restantes[o.c.id] === undefined) restantes[o.c.id] = parcelasDe(o.c).faltam;
+        if (restantes[o.c.id] <= 0) continue;
+        restantes[o.c.id]--;
+      }
       const dia = o.dia.replace(/-/g,'');
       eventos.push(['BEGIN:VEVENT',
         `UID:agenda-brenda-${o.c.id}-${dia}@agenda`,
@@ -2338,6 +2344,22 @@ setInterval(() => { if (document.visibilityState === 'visible' && !rec?.state?.m
 /* reuniões que ficaram "transcrevendo" quando a página fechou */
 carregar().then(async () => {
   for (const r of reunioes.filter(r => r.status === 'transcrevendo')){ r.status = 'nova'; await putRaw('reunioes', r); }
+  /* contas recebidas por link: adiciona uma vez só, sem duplicar */
+  const mi = location.hash.match(/^#contas=(.+)$/);
+  if (mi){
+    try {
+      const lista = JSON.parse(decodeURIComponent(escape(atob(mi[1].replace(/-/g,'+').replace(/_/g,'/')))));
+      let novas = 0;
+      for (const c of lista){
+        if (c && c.id && c.nome && c.valor > 0 && c.venc && !contas.some(x => x.id === c.id)){
+          const conta = {pagas: {}, criada: Date.now(), ...c};
+          await put('contas', conta); contas.push(conta); novas++;
+        }
+      }
+      history.replaceState(null, '', location.pathname + '#contas'); aba = 'contas';
+      if (novas) setTimeout(() => alert(novas + (novas === 1 ? ' conta adicionada' : ' contas adicionadas') + ' na sua agenda 💛 Agora toque em “Ativar avisos no celular” para receber os lembretes.'), 300);
+    } catch {}
+  }
   render(); sincronizar();
 });
 }
