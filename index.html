@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icone-180.png">
 <link rel="icon" href="icone-192.png">
-<meta name="versao" content="2026-12-23-ata">
+<meta name="versao" content="2026-12-27-avisos">
 <meta name="theme-color" content="#0f0e10">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -360,6 +360,8 @@ dialog::backdrop{background:#0008}
       </div>
       <div class="bar"><i id="sBar"></i></div>
       <div id="listaContas"></div>
+      <button type="button" class="pri" id="btnAvisos">🔔 Ativar avisos no celular</button>
+      <p class="muted" style="margin:0">Cria lembretes no calendário do celular: avisa 1 dia antes e no dia do vencimento, às 9h, mesmo com a agenda fechada. Quando cadastrar uma conta nova, toque aqui de novo.</p>
     </section>
 
     <section class="card stack" id="cardParc" hidden>
@@ -1078,6 +1080,42 @@ function baixar(blob, nome){
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome;
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
+
+/* ---------- avisos de contas no calendário do celular ---------- */
+$('#btnAvisos').onclick = () => {
+  const escIcs = t => String(t).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
+  const carimbo = new Date().toISOString().replace(/[-:]/g,'').split('.')[0] + 'Z';
+  const eventos = [];
+  const restantes = {};
+  const agora = new Date(); const hojeStr = hoje();
+  for (let i = 0; i < 24; i++){
+    const d = new Date(agora.getFullYear(), agora.getMonth() + i, 1);
+    const mes = ymd(d).slice(0,7);
+    for (const o of ocorrencias(mes)){
+      if (o.pago || o.dia < hojeStr) continue;
+      if (o.c.importante && o.c.parcelas){
+        if (restantes[o.c.id] === undefined) restantes[o.c.id] = parcelasDe(o.c).faltam;
+        if (restantes[o.c.id] <= 0) continue;
+        restantes[o.c.id]--;
+      }
+      const dia = o.dia.replace(/-/g,'');
+      eventos.push(['BEGIN:VEVENT',
+        `UID:agenda-${o.c.id}-${dia}@agenda`,
+        `DTSTAMP:${carimbo}`,
+        `DTSTART:${dia}T090000`,
+        `DTEND:${dia}T093000`,
+        `SUMMARY:${escIcs('💸 Pagar: ' + o.c.nome + ' — ' + reais(o.c.valor))}`,
+        `DESCRIPTION:${escIcs('Conta da Agenda da ' + nome() + '. Valor: ' + reais(o.c.valor) + '. Vence hoje.')}`,
+        'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${escIcs('Amanhã vence: ' + o.c.nome + ' — ' + reais(o.c.valor))}`,'TRIGGER:-P1D','END:VALARM',
+        'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${escIcs('Hoje vence: ' + o.c.nome + ' — ' + reais(o.c.valor))}`,'TRIGGER:PT0M','END:VALARM',
+        'END:VEVENT'].join('\r\n'));
+    }
+  }
+  if (!eventos.length){ alert('Nenhuma conta a pagar nos próximos meses. Cadastre as contas primeiro.'); return; }
+  const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Agenda//Contas//PT-BR','CALSCALE:GREGORIAN',...eventos,'END:VCALENDAR'].join('\r\n');
+  baixar(new Blob([ics], {type:'text/calendar'}), 'avisos-contas.ics');
+  alert('Pronto! Abra o arquivo baixado e toque em Adicionar. O celular vai avisar 1 dia antes e no dia do vencimento, às 9h.');
+};
 
 /* ---------- contas ---------- */
 function itemConta(o){
