@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="../brenda/icone.svg">
 <link rel="icon" href="../brenda/icone.svg">
-<meta name="versao" content="2026-12-27-avisos-teste">
+<meta name="versao" content="2026-12-30-documentos-teste">
 <meta name="theme-color" content="#0f0e10">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -283,6 +283,7 @@ dialog::backdrop{background:#0008}
     <button data-aba="contas">Contas</button>
     <button data-aba="cofrinho">💰 Cofrinho</button>
     <button data-aba="anotacoes">Anotações</button>
+    <button data-aba="documentos">📁 Documentos</button>
     <button data-aba="perguntar">✨ Perguntar</button>
   </nav>
 
@@ -457,6 +458,17 @@ dialog::backdrop{background:#0008}
   </div>
 
   <!-- ======== PERGUNTAR ======== -->
+  <div class="stack" id="abaDocumentos" hidden>
+    <section class="card stack">
+      <h3>📁 Documentos</h3>
+      <p class="muted" style="margin:0">Guarde aqui os arquivos que você precisa baixar depois: PDF, foto, planilha… Eles ficam salvos na sua agenda e sincronizam com a nuvem.</p>
+      <label class="pri" style="display:block;text-align:center;cursor:pointer;padding:12px;border-radius:12px">➕ Adicionar documento
+        <input type="file" id="docArq" multiple hidden>
+      </label>
+      <div id="listaDocs"></div>
+    </section>
+  </div>
+
   <div class="stack" id="abaPerguntar" hidden style="max-width:820px">
     <section class="card stack">
       <div><h2>Pergunte às suas reuniões</h2><p class="muted" style="margin:4px 0 0">O Gemini lê suas reuniões, anotações e contas e responde. Toque no nome de uma reunião na resposta para abrir.</p></div>
@@ -650,7 +662,7 @@ const mesDe = k => k.slice(0, 7);
 let dbp;
 function db(){
   return dbp ??= new Promise((ok, no) => {
-    const r = indexedDB.open('agenda-teste', 5);
+    const r = indexedDB.open('agenda-teste', 6);
     r.onupgradeneeded = () => {
       const d = r.result, n = d.objectStoreNames;
       if (!n.contains('reunioes')) d.createObjectStore('reunioes', {keyPath: 'id'});
@@ -663,6 +675,7 @@ function db(){
       if (!n.contains('pastas')) d.createObjectStore('pastas', {keyPath: 'id'});
       if (!n.contains('arquivos')) d.createObjectStore('arquivos');
       if (!n.contains('cofrinho')) d.createObjectStore('cofrinho', {keyPath: 'id'});
+      if (!n.contains('documentos')) d.createObjectStore('documentos', {keyPath: 'id'});
     };
     r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
   });
@@ -678,7 +691,7 @@ async function tx(store, mode, fn){
 const putRaw = (st, v, k) => tx(st, 'readwrite', s => s.put(v, k));
 const delRaw = (st, k) => tx(st, 'readwrite', s => s.delete(k));
 const get = (st, k) => tx(st, 'readonly', s => s.get(k));
-const SYNC = ['reunioes', 'anotacoes', 'contas', 'comprovantes', 'pastas', 'cofrinho'];
+const SYNC = ['reunioes', 'anotacoes', 'contas', 'comprovantes', 'pastas', 'cofrinho', 'documentos'];
 /* toda mudança feita pela pessoa ganha data de atualização e vai para a nuvem */
 async function put(st, v, k){
   if (SYNC.includes(st)){ v.atualizado = Date.now(); agendarSync(); }
@@ -712,6 +725,7 @@ async function carregar(){
   contas = await all('contas');
   cofrinho = await all('cofrinho');
   await carregarComps();
+  await carregarDocs();
   render();
 }
 
@@ -728,7 +742,7 @@ function ocorrencias(mes){
 
 /* ---------- navegação ---------- */
 $('#nav').onclick = e => { const b = e.target.closest('[data-aba]'); if (b){ aba = b.dataset.aba; history.replaceState(null, '', '#' + aba); render(); } };
-const h0 = location.hash.slice(1); if (['reunioes','contas','cofrinho','anotacoes','perguntar'].includes(h0)) aba = h0;
+const h0 = location.hash.slice(1); if (['reunioes','contas','cofrinho','anotacoes','documentos','perguntar'].includes(h0)) aba = h0;
 
 /* ---------- saudação e resumo do dia ---------- */
 const nome = () => (ls.get('nome') || 'Maria').trim();
@@ -762,6 +776,7 @@ function render(){
   $('#abaContas').hidden = buscando || aba !== 'contas';
   $('#abaCofrinho').hidden = buscando || aba !== 'cofrinho';
   $('#abaAnotacoes').hidden = buscando || aba !== 'anotacoes';
+  $('#abaDocumentos').hidden = buscando || aba !== 'documentos';
   $('#abaPerguntar').hidden = buscando || aba !== 'perguntar';
   $('#avisoChave').hidden = !!ls.get('gemini_chave') || aba === 'contas' || aba === 'cofrinho';
   renderBusca();
@@ -770,6 +785,7 @@ function render(){
   if (aba === 'contas'){ renderContas(); renderParc(); renderComps(); }
   if (aba === 'cofrinho') renderCofrinho();
   if (aba === 'anotacoes') renderNotas();
+  if (aba === 'documentos') renderDocs();
   if (aba === 'perguntar') renderChat();
 }
 
@@ -1669,6 +1685,59 @@ confirmar($('#vcApagar'), 'Apagar', async () => {
   $('#dlgComp').close(); render();
 });
 
+/* ---------- documentos ---------- */
+let documentos = [];
+async function carregarDocs(){ documentos = (await all('documentos')).sort((a,b) => b.criada - a.criada); }
+const fmtTam = n => n < 1024 ? n + ' B' : n < 1048576 ? Math.round(n/1024) + ' KB' : (n/1048576).toFixed(1).replace('.', ',') + ' MB';
+function renderDocs(){
+  $('#listaDocs').innerHTML = documentos.length ? documentos.map(d => `
+    <div class="conta">
+      <span style="font-size:22px">${/pdf/.test(d.tipo) ? '📕' : /image/.test(d.tipo) ? '🖼️' : /sheet|excel|csv/.test(d.tipo) ? '📗' : /word|document/.test(d.tipo) ? '📘' : '📄'}</span>
+      <div><div style="font-weight:600;word-break:break-word">${esc(d.nome)}</div>
+      <div class="muted">${br(d.dia)} · ${fmtTam(d.tamanho || 0)}${d.naNuvem ? ' · ☁ na nuvem' : ''}</div></div>
+      ${d.pdfArquivo ? `<button type="button" class="mini" data-baixar-doc="${esc(d.id)}" data-formato="pdf" title="Baixar em PDF">PDF</button>` : ''}
+      ${d.pngArquivo ? `<button type="button" class="mini" data-baixar-doc="${esc(d.id)}" data-formato="png" title="Baixar em PNG">PNG</button>` : ''}
+      ${!d.pdfArquivo && !d.pngArquivo ? `<button type="button" class="mini" data-baixar-doc="${esc(d.id)}" title="Baixar">⬇️</button>` : ''}
+      <button type="button" class="mini del" data-apagar-doc="${esc(d.id)}" title="Apagar">✕</button>
+    </div>`).join('')
+    : '<div class="empty">Nenhum documento ainda. Toque em “Adicionar documento” para guardar o primeiro.</div>';
+}
+$('#docArq').onchange = async e => {
+  const fs = [...e.target.files]; e.target.value = '';
+  for (const f of fs){
+    if (f.size > 20 * 1048576){ alert('“' + f.name + '” é muito grande (mais de 20 MB) e não coube na agenda.'); continue; }
+    const id = uid('dc'), tipo = f.type || 'application/octet-stream';
+    const ext = ((f.name || '').split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin';
+    const d = {id, nome: f.name || 'Documento', tipo, tamanho: f.size, dia: hoje(), criada: Date.now(), arquivo: `documentos/${id}.${ext}`};
+    await putRaw('arquivos', f, id); await put('documentos', d); documentos.unshift(d);
+  }
+  renderDocs();
+};
+$('#listaDocs').onclick = async e => {
+  const b = e.target.closest('[data-baixar-doc]'), a = e.target.closest('[data-apagar-doc]');
+  if (b){
+    const d = documentos.find(x => x.id === b.dataset.baixarDoc); if (!d) return;
+    const fmt = b.dataset.formato;
+    const alvo = fmt === 'pdf' ? {...d, arquivo: d.pdfArquivo, tipo: 'application/pdf'}
+      : fmt === 'png' ? {...d, arquivo: d.pngArquivo, tipo: 'image/png'} : d;
+    let blob = fmt ? await get('arquivos', d.id + '-' + fmt) : null;
+    if (!blob && fmt && alvo.arquivo && ghPronto()){
+      try { const res = await gh(alvo.arquivo, {}, true);
+        if (res){ blob = new Blob([await res.arrayBuffer()], {type: alvo.tipo}); await putRaw('arquivos', blob, d.id + '-' + fmt); }
+      } catch {}
+    }
+    if (!blob && !fmt) blob = await obterArquivo(d);
+    if (!blob){ alert('Esse documento ainda não chegou neste aparelho. Abra a agenda com internet para sincronizar.'); return; }
+    baixar(blob, fmt ? d.nome.replace(/\.[^.]+$/, '') + '.' + fmt : d.nome);
+  }
+  if (a){
+    const d = documentos.find(x => x.id === a.dataset.apagarDoc); if (!d) return;
+    if (!confirm('Apagar “' + d.nome + '” da agenda?')) return;
+    await del('documentos', d.id); await delRaw('arquivos', d.id);
+    documentos = documentos.filter(x => x.id !== d.id); renderDocs();
+  }
+};
+
 /* ---------- perguntar às reuniões ---------- */
 const conversa = []; let pensando = false;
 const dataBr = t => new Date(t).toLocaleString('pt-BR', {dateStyle: 'short', timeStyle: 'short'});
@@ -2146,6 +2215,16 @@ async function sincronizar(){
       } catch (e) { if (e.status !== 422) throw e; }
       c.naNuvem = true; await put('comprovantes', c); clearTimeout(syncT);
     }
+    // 1c. sobe os arquivos dos documentos
+    for (const d of await all('documentos')){
+      if (d.naNuvem) continue;
+      const blob = await get('arquivos', d.id); if (!blob) continue;
+      mostrarSync('☁ enviando documento…');
+      try {
+        await gh(d.arquivo, {method: 'PUT', body: JSON.stringify({message: 'documento ' + d.nome, content: bytesB64(new Uint8Array(await blob.arrayBuffer()))})});
+      } catch (e) { if (e.status !== 422) throw e; }
+      d.naNuvem = true; await put('documentos', d); clearTimeout(syncT);
+    }
     // 2. junta o que está aqui com o que está na nuvem e grava nos dois lados
     for (let tentativa = 0; tentativa < 3; tentativa++){
       const res = await gh('dados.json');
@@ -2190,6 +2269,7 @@ async function sincronizar(){
     contas = await all('contas');
     cofrinho = await all('cofrinho');
     await carregarComps();
+    await carregarDocs();
     // não redesenha enquanto a pessoa digita, ouve um áudio ou está nas configurações
     const ocupado = document.activeElement?.matches?.('textarea,input:not([type=checkbox])') ||
       [...document.querySelectorAll('audio')].some(a => !a.paused) || $('#dlgConfig').open;
