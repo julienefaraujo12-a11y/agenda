@@ -1723,7 +1723,15 @@ $('#listaDocs').onclick = async e => {
     let blob = fmt ? await get('arquivos', d.id + '-' + fmt) : null;
     if (!blob && fmt && alvo.arquivo && ghPronto()){
       try { const res = await gh(alvo.arquivo, {}, true);
-        if (res){ blob = new Blob([await res.arrayBuffer()], {type: alvo.tipo}); await putRaw('arquivos', blob, d.id + '-' + fmt); }
+        if (res){
+          if (alvo.arquivo.endsWith('.b64')){
+            const bin = atob((await res.text()).replace(/\s/g, ''));
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            blob = new Blob([bytes], {type: alvo.tipo});
+          } else blob = new Blob([await res.arrayBuffer()], {type: alvo.tipo});
+          await putRaw('arquivos', blob, d.id + '-' + fmt);
+        }
       } catch {}
     }
     if (!blob && !fmt) blob = await obterArquivo(d);
