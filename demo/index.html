@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="../brenda/icone.svg">
 <link rel="icon" href="../brenda/icone.svg">
-<meta name="versao" content="2026-12-30-documentos-demo">
+<meta name="versao" content="2026-12-30-cofrinho50-demo">
 <meta name="theme-color" content="#0f0e10">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -439,21 +439,22 @@ dialog::backdrop{background:#0008}
       <div>
         <p class="eyebrow" style="margin:0">Desafio dos quadradinhos</p>
         <h2>💰 R$ 30.000 em 2027</h2>
-        <p class="muted" style="margin:4px 0 0">Cada quadradinho é um valor em reais: guardou R$ 45, toque no <b>45</b> para pintar. Pode fora de ordem — no mês bom, pinte os grandes; no mês apertado, os pequenos. Tocou errado? Toque de novo para desfazer.</p>
+        <p class="muted" style="margin:4px 0 0">Cada quadradinho é um valor de <b>R$ 1 a R$ 50</b>: guardou R$ 45, toque no <b>45</b>. Pode repetir o mesmo valor quantas vezes quiser, até bater a meta. Tocou errado? Use o botão Desfazer.</p>
       </div>
       <div class="sum">
         <div><small>Já guardou</small><b id="cofreGuardado" style="color:var(--ok)"></b></div>
         <div><small>Falta para R$ 30.000</small><b id="cofreFalta" style="color:var(--acc)"></b></div>
-        <div><small>Quadradinhos</small><b id="cofreQtd"></b></div>
+        <div><small>Depósitos</small><b id="cofreQtd"></b></div>
       </div>
       <div class="bar"><i id="cofreBar"></i></div>
       <p class="muted" id="cofreInfo" style="margin:0"></p>
       <div class="row">
-        <button type="button" id="cofreSortear">🎲 Sortear um quadradinho</button>
+        <button type="button" id="cofreSortear">🎲 Sortear um valor</button>
+        <button type="button" id="cofreDesfazer">↩️ Desfazer último</button>
         <span class="muted" id="cofreSorteio"></span>
       </div>
       <div class="cofre-grid" id="cofreGrid"></div>
-      <p class="muted" style="margin:0">Completando os 250 quadradinhos, você junta <b>R$ 31.375</b> — passa um pouquinho da meta. 😉</p>
+      <p class="muted" style="margin:0">Guardando de R$ 1 a R$ 50, um pouquinho de cada vez, você chega nos <b>R$ 30.000</b>. 💛</p>
     </section>
   </div>
 
@@ -1185,52 +1186,51 @@ $('#formConta').onsubmit = async e => {
 $('#cValor').oninput = () => $('#cValor').setCustomValidity('');
 $('#cVenc').value = hoje();
 
-/* ---------- cofrinho: desafio dos 250 quadradinhos (R$ 30.000 em 2027) ---------- */
-const COFRE_META = 30000, COFRE_TOTAL = 250; // 1 + 2 + ... + 250 = R$ 31.375
+/* ---------- cofrinho: desafio de guardar de R$ 1 a R$ 50 até R$ 30.000 ---------- */
+const COFRE_META = 30000, COFRE_MAX = 50;
 let cofreSorteado = null;
-const quadradinhos = () => cofrinho.filter(x => x.id?.startsWith('cf-2027-'));
+const quadradinhos = () => cofrinho.filter(x => x.id?.startsWith('cf-2027-') || x.id?.startsWith('cf2-'));
 function renderCofrinho(){
   renderCaixinha();
   const quad = quadradinhos();
-  const pintados = new Map(quad.map(x => [x.valor, x]));
   const guardado = quad.reduce((s, x) => s + x.valor, 0);
+  const vezes = {};
+  for (const x of quad) if (x.valor >= 1 && x.valor <= COFRE_MAX) vezes[x.valor] = (vezes[x.valor] || 0) + 1;
   $('#cofreGuardado').textContent = reais(guardado * 100);
   $('#cofreFalta').textContent = reais(Math.max(0, COFRE_META - guardado) * 100);
-  $('#cofreQtd').textContent = pintados.size + ' de ' + COFRE_TOTAL;
+  $('#cofreQtd').textContent = quad.length + (quad.length === 1 ? ' depósito' : ' depósitos');
   $('#cofreBar').style.width = Math.min(100, guardado / COFRE_META * 100) + '%';
   const ultimo = [...quad].sort((a, b) => (b.atualizado || b.criada || 0) - (a.atualizado || a.criada || 0))[0];
   $('#cofreInfo').textContent =
-    pintados.size === COFRE_TOTAL ? '🎉 Você completou todos os quadradinhos: R$ 31.375 guardados!' :
-    guardado >= COFRE_META ? '🎉 Meta de R$ 30.000 batida! O que pintar agora é bônus.' :
+    guardado >= COFRE_META ? '🎉 Meta de R$ 30.000 batida! O que guardar agora é bônus.' :
     ultimo ? `Último guardado: ${reais(ultimo.valor * 100)} em ${br(ultimo.dia)}. Continue no seu ritmo, sem pressa. 💛` :
-    'Comece pelo valor que couber hoje — até o quadradinho de R$ 1 já conta. 💛';
+    'Comece pelo valor que couber hoje — até R$ 1 já conta. 💛';
   let h = '';
-  for (let n = 1; n <= COFRE_TOTAL; n++){
-    const on = pintados.has(n);
-    h += `<button type="button" data-cofre="${n}" class="${on ? 'on' : ''}${n === cofreSorteado && !on ? ' sorteado' : ''}" aria-pressed="${on}" title="${on ? 'Guardado em ' + br(pintados.get(n).dia) + ' — toque para desfazer' : 'Toque quando guardar ' + reais(n * 100)}">${n}</button>`;
+  for (let n = 1; n <= COFRE_MAX; n++){
+    const v = vezes[n] || 0;
+    h += `<button type="button" data-cofre="${n}" class="${v ? 'on' : ''}${n === cofreSorteado ? ' sorteado' : ''}" title="Toque quando guardar ${reais(n * 100)}">${n}${v > 1 ? `<small>×${v}</small>` : ''}</button>`;
   }
   $('#cofreGrid').innerHTML = h;
 }
 $('#cofreGrid').onclick = async e => {
   const b = e.target.closest('[data-cofre]'); if (!b) return;
-  const n = Number(b.dataset.cofre), id = 'cf-2027-' + n;
-  if (quadradinhos().some(x => x.valor === n)){
-    await del('cofrinho', id);
-    cofrinho = cofrinho.filter(x => x.id !== id);
-    $('#cofreSorteio').textContent = '';
-  } else {
-    const x = {id, valor: n, dia: hoje(), criada: Date.now()};
-    await put('cofrinho', x);
-    cofrinho.push(x);
-    if (cofreSorteado === n){ cofreSorteado = null; $('#cofreSorteio').textContent = '🎉 Guardado! Um a menos.'; }
-  }
+  const n = Number(b.dataset.cofre);
+  const x = {id: 'cf2-' + Date.now() + '-' + Math.floor(Math.random() * 9999), valor: n, dia: hoje(), criada: Date.now()};
+  await put('cofrinho', x);
+  cofrinho.push(x);
+  if (cofreSorteado === n){ cofreSorteado = null; $('#cofreSorteio').textContent = '🎉 Guardado! Um a menos.'; }
+  renderCofrinho();
+};
+$('#cofreDesfazer').onclick = async () => {
+  const quad = quadradinhos().sort((a, b) => (b.atualizado || b.criada || 0) - (a.atualizado || a.criada || 0));
+  const ultimo = quad[0]; if (!ultimo) return;
+  await del('cofrinho', ultimo.id);
+  cofrinho = cofrinho.filter(x => x.id !== ultimo.id);
+  $('#cofreSorteio').textContent = `Desfeito o depósito de ${reais(ultimo.valor * 100)}.`;
   renderCofrinho();
 };
 $('#cofreSortear').onclick = () => {
-  const livres = [];
-  for (let n = 1; n <= COFRE_TOTAL; n++) if (!quadradinhos().some(x => x.valor === n)) livres.push(n);
-  if (!livres.length){ $('#cofreSorteio').textContent = 'Não sobrou nenhum: desafio completo! 🎉'; return; }
-  cofreSorteado = livres[Math.floor(Math.random() * livres.length)];
+  cofreSorteado = 1 + Math.floor(Math.random() * COFRE_MAX);
   $('#cofreSorteio').textContent = `Saiu o ${cofreSorteado}: guardar ${reais(cofreSorteado * 100)}. Topa?`;
   renderCofrinho();
   document.querySelector(`[data-cofre="${cofreSorteado}"]`)?.scrollIntoView({behavior: 'smooth', block: 'center'});
