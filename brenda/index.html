@@ -1773,10 +1773,16 @@ $('#listaDocs').onclick = async e => {
       : fmt === 'png' ? {...d, arquivo: d.pngArquivo, tipo: 'image/png'} : d;
     let blob = fmt ? await get('arquivos', d.id + '-' + fmt) : null;
     if (!blob && fmt && alvo.arquivo && ghPronto()){
-      try { const res = await gh(alvo.arquivo, {}, true);
+      try { const res = await gh(alvo.arquivo + '.1', {}, true);
         if (res){
           if (alvo.arquivo.endsWith('.b64')){
-            const bin = atob((await res.text()).replace(/\s/g, ''));
+            let txt = await res.text();
+            const partes = fmt === 'pdf' ? (d.pdfPartes || 1) : (d.pngPartes || 1);
+            for (let j = 2; j <= partes; j++){
+              const rj = await gh(alvo.arquivo + '.' + j, {}, true);
+              if (rj) txt += await rj.text();
+            }
+            const bin = atob(txt.replace(/\s/g, ''));
             const bytes = new Uint8Array(bin.length);
             for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
             blob = new Blob([bytes], {type: alvo.tipo});
