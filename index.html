@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icone-180.png">
 <link rel="icon" href="icone-192.png">
-<meta name="versao" content="2026-12-30-cofrinho50">
+<meta name="versao" content="2026-12-31-refeitorio">
 <meta name="theme-color" content="#0f0e10">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -283,6 +283,7 @@ dialog::backdrop{background:#0008}
     <button data-aba="cofrinho">💰 Cofrinho</button>
     <button data-aba="anotacoes">Anotações</button>
     <button data-aba="documentos">📁 Documentos</button>
+    <button data-aba="refeitorio">🍽️ Refeitório</button>
     <button data-aba="perguntar">✨ Perguntar</button>
   </nav>
 
@@ -467,6 +468,25 @@ dialog::backdrop{background:#0008}
         <input type="file" id="docArq" multiple hidden>
       </label>
       <div id="listaDocs"></div>
+    </section>
+  </div>
+
+  <div class="stack" id="abaRefeitorio" hidden>
+    <section class="card stack">
+      <div>
+        <h2>🍽️ Refeitório</h2>
+        <p class="muted" style="margin:4px 0 0">Toque no dia para marcar: <b style="color:var(--ok)">sim</b> (fui), <b style="color:var(--erro)">não</b> (não fui), toque de novo para limpar.</p>
+      </div>
+      <div class="row between">
+        <button type="button" id="refAnt">‹ Mês anterior</button>
+        <b id="refMesNome" style="text-transform:capitalize"></b>
+        <button type="button" id="refProx">Próximo mês ›</button>
+      </div>
+      <div class="sum">
+        <div><small>Fui</small><b id="refSim" style="color:var(--ok)"></b></div>
+        <div><small>Não fui</small><b id="refNao" style="color:var(--erro)"></b></div>
+      </div>
+      <div id="refGrid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px"></div>
     </section>
   </div>
 
@@ -663,7 +683,7 @@ const mesDe = k => k.slice(0, 7);
 let dbp;
 function db(){
   return dbp ??= new Promise((ok, no) => {
-    const r = indexedDB.open('reunioes', 6);
+    const r = indexedDB.open('reunioes', 7);
     r.onupgradeneeded = () => {
       const d = r.result, n = d.objectStoreNames;
       if (!n.contains('reunioes')) d.createObjectStore('reunioes', {keyPath: 'id'});
@@ -677,6 +697,7 @@ function db(){
       if (!n.contains('arquivos')) d.createObjectStore('arquivos');
       if (!n.contains('cofrinho')) d.createObjectStore('cofrinho', {keyPath: 'id'});
       if (!n.contains('documentos')) d.createObjectStore('documentos', {keyPath: 'id'});
+      if (!n.contains('refeitorio')) d.createObjectStore('refeitorio', {keyPath: 'id'});
     };
     r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
   });
@@ -692,7 +713,7 @@ async function tx(store, mode, fn){
 const putRaw = (st, v, k) => tx(st, 'readwrite', s => s.put(v, k));
 const delRaw = (st, k) => tx(st, 'readwrite', s => s.delete(k));
 const get = (st, k) => tx(st, 'readonly', s => s.get(k));
-const SYNC = ['reunioes', 'anotacoes', 'contas', 'comprovantes', 'pastas', 'cofrinho', 'documentos'];
+const SYNC = ['reunioes', 'anotacoes', 'contas', 'comprovantes', 'pastas', 'cofrinho', 'documentos', 'refeitorio'];
 /* toda mudança feita pela pessoa ganha data de atualização e vai para a nuvem */
 async function put(st, v, k){
   if (SYNC.includes(st)){ v.atualizado = Date.now(); agendarSync(); }
@@ -726,7 +747,7 @@ async function carregar(){
   contas = await all('contas');
   cofrinho = await all('cofrinho');
   await carregarComps();
-  await carregarDocs();
+  await carregarDocs(); await carregarRef();
   render();
 }
 
@@ -743,7 +764,7 @@ function ocorrencias(mes){
 
 /* ---------- navegação ---------- */
 $('#nav').onclick = e => { const b = e.target.closest('[data-aba]'); if (b){ aba = b.dataset.aba; history.replaceState(null, '', '#' + aba); render(); } };
-const h0 = location.hash.slice(1); if (['reunioes','contas','cofrinho','anotacoes','documentos','perguntar'].includes(h0)) aba = h0;
+const h0 = location.hash.slice(1); if (['reunioes','contas','cofrinho','anotacoes','documentos','refeitorio','perguntar'].includes(h0)) aba = h0;
 
 /* ---------- saudação e resumo do dia ---------- */
 const nome = () => (ls.get('nome') || 'Juliene').trim();
@@ -778,6 +799,7 @@ function render(){
   $('#abaCofrinho').hidden = buscando || aba !== 'cofrinho';
   $('#abaAnotacoes').hidden = buscando || aba !== 'anotacoes';
   $('#abaDocumentos').hidden = buscando || aba !== 'documentos';
+  $('#abaRefeitorio').hidden = buscando || aba !== 'refeitorio';
   $('#abaPerguntar').hidden = buscando || aba !== 'perguntar';
   $('#avisoChave').hidden = !!ls.get('gemini_chave') || aba === 'contas' || aba === 'cofrinho';
   renderBusca();
@@ -787,6 +809,7 @@ function render(){
   if (aba === 'cofrinho') renderCofrinho();
   if (aba === 'anotacoes') renderNotas();
   if (aba === 'documentos') renderDocs();
+  if (aba === 'refeitorio') renderRefeitorio();
   if (aba === 'perguntar') renderChat();
 }
 
@@ -1685,6 +1708,53 @@ confirmar($('#vcApagar'), 'Apagar', async () => {
   $('#dlgComp').close(); render();
 });
 
+/* ---------- refeitório: calendário sim/não por mês ---------- */
+let refeitorio = [], refMes = hoje().slice(0, 7);
+async function carregarRef(){ refeitorio = await all('refeitorio'); }
+function renderRefeitorio(){
+  const [ano, mes] = refMes.split('-').map(Number);
+  $('#refMesNome').textContent = MESES[mes - 1] + ' ' + ano;
+  const marcas = new Map(refeitorio.filter(x => x.dia.startsWith(refMes)).map(x => [x.dia, x]));
+  const sim = [...marcas.values()].filter(x => x.foi).length;
+  $('#refSim').textContent = sim + (sim === 1 ? ' dia' : ' dias');
+  const nao = marcas.size - sim;
+  $('#refNao').textContent = nao + (nao === 1 ? ' dia' : ' dias');
+  const diasNoMes = new Date(ano, mes, 0).getDate();
+  const primeiro = new Date(ano, mes - 1, 1).getDay();
+  const hj = hoje();
+  let h = ['dom','seg','ter','qua','qui','sex','sáb'].map(d => `<div class="muted" style="text-align:center;font-size:12px">${d}</div>`).join('');
+  for (let i = 0; i < primeiro; i++) h += '<div></div>';
+  for (let d = 1; d <= diasNoMes; d++){
+    const dia = `${refMes}-${pad(d)}`, m = marcas.get(dia);
+    const estilo = m ? (m.foi ? 'background:var(--ok);color:#fff;border-color:var(--ok)' : 'background:var(--erro);color:#fff;border-color:var(--erro)') : '';
+    h += `<button type="button" data-ref="${dia}" style="padding:10px 0;border-radius:10px;${estilo}${dia === hj ? ';outline:2px solid var(--acc);outline-offset:1px' : ''}" title="${m ? (m.foi ? 'Fui' : 'Não fui') : 'Sem marca'}">${d}${m ? `<br><small>${m.foi ? 'sim' : 'não'}</small>` : ''}</button>`;
+  }
+  $('#refGrid').innerHTML = h;
+}
+$('#refGrid').onclick = async e => {
+  const b = e.target.closest('[data-ref]'); if (!b) return;
+  const dia = b.dataset.ref, id = 'ref-' + dia;
+  const atual = refeitorio.find(x => x.id === id);
+  if (!atual){
+    const x = {id, dia, foi: true, criada: Date.now(), atualizado: Date.now()};
+    await put('refeitorio', x); refeitorio.push(x);
+  } else if (atual.foi){
+    atual.foi = false; atual.atualizado = Date.now();
+    await put('refeitorio', atual);
+  } else {
+    await del('refeitorio', id); refeitorio = refeitorio.filter(x => x.id !== id);
+  }
+  renderRefeitorio();
+};
+const refMudaMes = delta => {
+  const [ano, mes] = refMes.split('-').map(Number);
+  const d = new Date(ano, mes - 1 + delta, 1);
+  refMes = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+  renderRefeitorio();
+};
+$('#refAnt').onclick = () => refMudaMes(-1);
+$('#refProx').onclick = () => refMudaMes(1);
+
 /* ---------- documentos ---------- */
 let documentos = [];
 async function carregarDocs(){ documentos = (await all('documentos')).sort((a,b) => b.criada - a.criada); }
@@ -2283,7 +2353,7 @@ async function sincronizar(){
     contas = await all('contas');
     cofrinho = await all('cofrinho');
     await carregarComps();
-    await carregarDocs();
+    await carregarDocs(); await carregarRef();
     // não redesenha enquanto a pessoa digita, ouve um áudio ou está nas configurações
     const ocupado = document.activeElement?.matches?.('textarea,input:not([type=checkbox])') ||
       [...document.querySelectorAll('audio')].some(a => !a.paused) || $('#dlgConfig').open;
