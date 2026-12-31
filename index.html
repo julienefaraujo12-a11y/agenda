@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icone-180.png">
 <link rel="icon" href="icone-192.png">
-<meta name="versao" content="2026-12-31-refeitorio">
+<meta name="versao" content="2026-12-31-refeitorio-historico">
 <meta name="theme-color" content="#0f0e10">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -487,6 +487,11 @@ dialog::backdrop{background:#0008}
         <div><small>Não fui</small><b id="refNao" style="color:var(--erro)"></b></div>
       </div>
       <div id="refGrid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px"></div>
+      <div>
+        <h3>Histórico</h3>
+        <p class="muted" style="margin:4px 0 8px">Cada marcação fica registrada com o dia e a hora em que foi feita.</p>
+        <div id="refHistorico"></div>
+      </div>
     </section>
   </div>
 
@@ -1714,7 +1719,7 @@ async function carregarRef(){ refeitorio = await all('refeitorio'); }
 function renderRefeitorio(){
   const [ano, mes] = refMes.split('-').map(Number);
   $('#refMesNome').textContent = MESES[mes - 1] + ' ' + ano;
-  const marcas = new Map(refeitorio.filter(x => x.dia.startsWith(refMes)).map(x => [x.dia, x]));
+  const marcas = new Map(refeitorio.filter(x => !x.log && x.dia.startsWith(refMes)).map(x => [x.dia, x]));
   const sim = [...marcas.values()].filter(x => x.foi).length;
   $('#refSim').textContent = sim + (sim === 1 ? ' dia' : ' dias');
   const nao = marcas.size - sim;
@@ -1730,19 +1735,30 @@ function renderRefeitorio(){
     h += `<button type="button" data-ref="${dia}" style="padding:10px 0;border-radius:10px;${estilo}${dia === hj ? ';outline:2px solid var(--acc);outline-offset:1px' : ''}" title="${m ? (m.foi ? 'Fui' : 'Não fui') : 'Sem marca'}">${d}${m ? `<br><small>${m.foi ? 'sim' : 'não'}</small>` : ''}</button>`;
   }
   $('#refGrid').innerHTML = h;
+  const logs = refeitorio.filter(x => x.log).sort((a, b) => b.em - a.em);
+  $('#refHistorico').innerHTML = logs.length ? logs.map(x => {
+    const q = new Date(x.em);
+    const quando = `${pad(q.getDate())}/${pad(q.getMonth() + 1)}/${q.getFullYear()} às ${pad(q.getHours())}:${pad(q.getMinutes())}`;
+    const rotulo = x.foi === null ? 'marca apagada' : x.foi ? '<b style="color:var(--ok)">sim, fui</b>' : '<b style="color:var(--erro)">não fui</b>';
+    return `<div class="conta"><div>Dia <b>${br(x.dia)}</b> — ${rotulo}<div class="muted">marcado em ${quando}</div></div></div>`;
+  }).join('') : '<p class="muted">Nenhuma marcação ainda.</p>';
 }
 $('#refGrid').onclick = async e => {
   const b = e.target.closest('[data-ref]'); if (!b) return;
   const dia = b.dataset.ref, id = 'ref-' + dia;
   const atual = refeitorio.find(x => x.id === id);
+  const registrar = async foi => {
+    const log = {id: 'ref-log-' + Date.now() + '-' + Math.floor(Math.random() * 9999), log: true, dia, foi, em: Date.now(), criada: Date.now(), atualizado: Date.now()};
+    await put('refeitorio', log); refeitorio.push(log);
+  };
   if (!atual){
     const x = {id, dia, foi: true, criada: Date.now(), atualizado: Date.now()};
-    await put('refeitorio', x); refeitorio.push(x);
+    await put('refeitorio', x); refeitorio.push(x); await registrar(true);
   } else if (atual.foi){
     atual.foi = false; atual.atualizado = Date.now();
-    await put('refeitorio', atual);
+    await put('refeitorio', atual); await registrar(false);
   } else {
-    await del('refeitorio', id); refeitorio = refeitorio.filter(x => x.id !== id);
+    await del('refeitorio', id); refeitorio = refeitorio.filter(x => x.id !== id); await registrar(null);
   }
   renderRefeitorio();
 };
